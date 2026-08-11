@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "name": "FFmpeg",
+    "repository": "https://git.ffmpeg.org/ffmpeg.git",
+    "releasePage": "https://ffmpeg.org/download.html",
+    "version": "8.1.2",
+    "tag": "n8.1.2",
+    "tagObjectSHA1": "1c2c67c0b9f7f66ab32c19dcf7f227bcd290aa4c",
+    "commitSHA1": "38b88335f99e76ed89ff3c93f877fdefce736c13",
+    "treeSHA1": "1a0883de7a83dc0b87d0fd89c145a7b4553f1563",
+    "tagPayloadSHA256": "8f24a49644a9373d1f7ff6ff3d42248d9b1b34956d79fb30696618b1ab26721f",
+    "sourceArchiveSHA256": "157465b0193df1e5e9847c86801470d3ce6f69baddef181629d2576f4262f6c0"
+  },
+  "signature": {
+    "algorithm": "EdDSA",
+    "fingerprint": "DD1EC9E8DE085C629B3E1846B18E8928B3948D64",
+    "keyFile": "Keys/ffmpeg-tag-signing-key-DD1EC9E8.asc",
+    "keyFileSHA256": "d45547894de8fc2116ed4a5a6f5ebb65912348a035429cb7532f6a4b69766a74",
+    "githubMirrorVerification": {
+      "verified": true,
+      "verifiedAt": "2026-06-17T03:14:24Z"
+    }
+  }
+}

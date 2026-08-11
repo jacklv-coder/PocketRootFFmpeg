@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "deploymentTarget": "18.0",
+  "architectures": [
+    { "sdk": "iphoneos", "arch": "arm64" },
+    { "sdk": "iphonesimulator", "arch": "arm64" }
+  ],
+  "licensePolicy": {
+    "expected": "LGPL-2.1-or-later",
+    "forbiddenConfigureFlags": [
+      "--enable-gpl",
+      "--enable-nonfree",
+      "--enable-version3"
+    ],
+    "externalLibraries": []
+  },
+  "deliveryPolicy": {
+    "programs": false,
+    "sharedLibraries": false,
+    "network": false,
+    "guestOffload": false,
+    "agentTools": false,
+    "defaultPocketRootDependency": false
+  },
+  "requiredCapabilities": [
+    "thumbnail-jpeg",
+    "thumbnail-png",
+    "h264-aac-mp4",
+    "hevc-aac-mp4",
+    "m4a-audio"
+  ],
+  "hardwareAcceleration": ["videotoolbox"]
+}

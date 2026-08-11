@@ -1,0 +1,52 @@
+# PocketRootFFmpeg
+
+Audited, opt-in native FFmpeg delivery for PocketRoot on iOS.
+
+This repository is intentionally separate from PocketRoot's default Swift
+package and Alpine RootFS. Importing PocketRoot does not add FFmpeg, codecs,
+network protocols, or media binaries to an App. This repository is not yet a
+released binary dependency.
+
+## Current stage
+
+The first delivery gate pins and verifies the upstream source from FFmpeg's
+canonical Git repository only:
+
+- FFmpeg `n8.1.2`, annotated tag object
+  `1c2c67c0b9f7f66ab32c19dcf7f227bcd290aa4c`;
+- commit `38b88335f99e76ed89ff3c93f877fdefce736c13` and tree
+  `1a0883de7a83dc0b87d0fd89c145a7b4553f1563`;
+- signed tag fingerprint
+  `DD1E C9E8 DE08 5C62 9B3E 1846 B18E 8928 B394 8D64`;
+- deterministic `git archive` SHA-256 recorded in
+  `Manifests/ffmpeg-source.json`.
+
+Run the verifier on a machine with Git, GnuPG, and Python 3:
+
+```sh
+./Scripts/verify-source-pin.sh
+```
+
+Or materialize the verified source into a new absolute directory:
+
+```sh
+./Scripts/fetch-source.sh /absolute/path/to/ffmpeg-source
+```
+
+The script refuses an existing destination, imports only the repository-owned
+public key into a temporary keyring, verifies its exact fingerprint, verifies
+the annotated tag signature and object graph, then checks a deterministic
+source archive before extracting it.
+
+## Delivery boundary
+
+The planned first binary profile is LGPL-only, local-file/pipe-only, arm64 for
+iPhone/iPad and Apple Silicon Simulator, with VideoToolbox enabled and no LAME,
+GPL, nonfree, network, CLI, or guest/iSH offload. The profile is recorded now
+for review; no XCFramework is published until the configuration, license
+materials, source offer, SBOM, binary scan, reproducibility, and iPhone tests
+all pass.
+
+The MIT license in this repository covers PocketRoot-authored scripts and
+wrappers. FFmpeg remains under its upstream licenses; fetching source does not
+relicense it.
