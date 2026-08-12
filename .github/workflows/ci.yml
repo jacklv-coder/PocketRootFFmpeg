@@ -29,7 +29,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Install source signature verifier
-        run: command -v gpg >/dev/null 2>&1 || brew install gnupg
+        run: |
+          brew list gnupg >/dev/null 2>&1 || brew install gnupg
+          echo "$(brew --prefix gnupg)/bin" >> "$GITHUB_PATH"
       - name: Build audited iPhone and Simulator slices
         run: ./Scripts/build-ios.sh "$RUNNER_TEMP/pocketroot-ffmpeg-ios"
       - name: Verify slice outputs

@@ -139,11 +139,32 @@ class IOSBuildProfileTests(unittest.TestCase):
                 components,
             )
 
+    def test_auditor_rejects_an_unreviewed_internal_library(self):
+        config, components = self.audited_configuration()
+        with self.assertRaisesRegex(ValueError, "unexpected=.*postproc"):
+            AUDITOR.audit_configuration(
+                PROFILE,
+                config + "\n#define CONFIG_POSTPROC 1",
+                components,
+            )
+
     def test_path_arguments_fail_closed(self):
         with self.assertRaises(ValueError):
             RENDERER.validate_path("relative/path", "SDK path")
         with self.assertRaises(ValueError):
             RENDERER.validate_path("/safe\n--enable-gpl", "SDK path")
+
+        class Arguments:
+            sdk = "iphoneos"
+            sdk_path = "/safe\n--enable-gpl"
+            prefix = "/output"
+            cc = "/Xcode/clang"
+            ar = "/Xcode/ar"
+            ranlib = "/Xcode/ranlib"
+            strip = "/Xcode/strip"
+
+        with self.assertRaisesRegex(ValueError, "SDK path"):
+            RENDERER.configure_arguments(Arguments(), PROFILE)
 
 
 if __name__ == "__main__":

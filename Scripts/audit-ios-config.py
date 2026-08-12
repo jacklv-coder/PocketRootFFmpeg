@@ -22,6 +22,16 @@ CATEGORY_SUFFIXES = {
     "filters": "FILTER",
     "hardwareAccelerators": "HWACCEL",
 }
+FFMPEG_LIBRARY_NAMES = {
+    "avcodec",
+    "avdevice",
+    "avfilter",
+    "avformat",
+    "avutil",
+    "postproc",
+    "swresample",
+    "swscale",
+}
 
 
 def enabled_values(text: str, suffix: str) -> set[str]:
@@ -68,8 +78,23 @@ def audit_configuration(profile: dict, config: str, component_config: str) -> No
         raise ValueError(
             f"Unexpected external libraries enabled: {sorted(enabled_external_libraries)}."
         )
-    for library in profile["components"]["libraries"]:
-        require_define(config, f"CONFIG_{library.upper()}", 1)
+    expected_libraries = set(profile["components"]["libraries"])
+    enabled_libraries = {
+        library
+        for library in FFMPEG_LIBRARY_NAMES
+        if re.search(
+            rf"^#define CONFIG_{re.escape(library.upper())} 1$",
+            config,
+            re.MULTILINE,
+        )
+    }
+    if enabled_libraries != expected_libraries:
+        missing = sorted(expected_libraries - enabled_libraries)
+        unexpected = sorted(enabled_libraries - expected_libraries)
+        raise ValueError(
+            "Enabled FFmpeg libraries differ from the reviewed profile; "
+            f"missing={missing}, unexpected={unexpected}."
+        )
 
     for category, suffix in CATEGORY_SUFFIXES.items():
         expected = set(profile["expectedResolvedComponents"][category])

@@ -44,6 +44,7 @@ def configure_arguments(args: argparse.Namespace, profile: dict) -> list[str]:
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)", deployment_target):
         raise ValueError("The deployment target is invalid.")
     target = f"arm64-apple-ios{deployment_target}{SUPPORTED_SDKS[args.sdk]}"
+    sdk_path = validate_path(args.sdk_path, "SDK path")
     components = profile["components"]
 
     rendered = [
@@ -55,9 +56,9 @@ def configure_arguments(args: argparse.Namespace, profile: dict) -> list[str]:
         f"--ar={validate_path(args.ar, 'Archiver')}",
         f"--ranlib={validate_path(args.ranlib, 'Archive indexer')}",
         f"--strip={validate_path(args.strip, 'Strip tool')}",
-        f"--sysroot={validate_path(args.sdk_path, 'SDK path')}",
-        f"--extra-cflags=-target {target} -isysroot {args.sdk_path}",
-        f"--extra-ldflags=-target {target} -isysroot {args.sdk_path}",
+        f"--sysroot={sdk_path}",
+        f"--extra-cflags=-target {target} -isysroot {sdk_path}",
+        f"--extra-ldflags=-target {target} -isysroot {sdk_path}",
         "--enable-static",
         "--disable-shared",
         "--enable-pic",
