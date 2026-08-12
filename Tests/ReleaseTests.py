@@ -161,6 +161,7 @@ class ReleaseTests(unittest.TestCase):
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
         for value in (
             "workflow_dispatch:",
+            "runs-on: macos-26",
             'test "$GITHUB_REF" = refs/heads/main',
             "refs/remotes/origin/main",
             "git cat-file -t",
@@ -169,6 +170,7 @@ class ReleaseTests(unittest.TestCase):
             'test -z "$unexpected_changes"',
             "verify-reproducibility.sh",
             "deliveryManifestSHA256",
+            'test "$actual_xcode_version" = "$tested_xcode_version"',
             'test "$actual_delivery_sha256" = "$tested_delivery_sha256"',
             'cmp "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/repeat-$asset"',
             '! gh release view "$RELEASE_TAG"',

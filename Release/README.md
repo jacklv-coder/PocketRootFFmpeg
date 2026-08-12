@@ -21,7 +21,9 @@ PocketRootFFmpeg binary releases are intentionally manual and fail closed.
 
 The workflow rejects non-`main` dispatches, lightweight or mismatched tags,
 missing or incomplete physical-device evidence, and any implementation change
-between the tested commit and the tagged evidence commit. It then builds twice,
+between the tested commit and the tagged evidence commit. Its `macos-26` runner
+must also provide the exact Xcode version recorded by the physical-device host;
+otherwise it fails before rebuilding. It then builds twice,
 verifies complete delivery reproducibility, performs link tests, creates two
 deterministic ZIPs, confirms the rebuilt delivery manifest is the one exercised
 on the iPhone, compares the archives byte for byte, and publishes a new asset
