@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <sys/sysctl.h>
 #import <fcntl.h>
+#import <string.h>
 #import <unistd.h>
 
 @import PocketRootFFmpegBackend;
@@ -157,6 +158,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
             [self finishWithDetail:[NSString stringWithFormat:@"Fixture failed: %@", error.localizedDescription]];
             return;
         }
+        NSString *detail = @"All backend checks passed.";
         NSArray<NSString *> *checks = self.orderedChecks;
         for (NSString *name in checks) {
             dispatch_sync(dispatch_get_main_queue(), ^{
@@ -166,11 +168,12 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
             BOOL passed = [self runCheck:name fixture:fixture failure:&failure];
             self.checks[name] = @(passed);
             if (!passed) {
-                [self finishWithDetail:[NSString stringWithFormat:@"%@ failed: %@", name, failure ?: @"unknown"]];
-                return;
+                detail = [NSString stringWithFormat:@"%@ failed: %@", name, failure ?: @"unknown"];
+                break;
             }
         }
-        [self finishWithDetail:@"All backend checks passed."];
+        [[NSFileManager defaultManager] removeItemAtURL:fixture error:nil];
+        [self finishWithDetail:detail];
     });
 }
 
@@ -213,6 +216,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
             *error = [NSError errorWithDomain:@"PocketRootFFmpegIntegration" code:1
                                      userInfo:@{NSLocalizedDescriptionKey: @"AVAssetWriter rejected its video input."}];
         }
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
         return nil;
     }
     [writer addInput:input];
@@ -220,11 +224,25 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
         if (error != NULL) {
             *error = writer.error;
         }
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
         return nil;
     }
     [writer startSessionAtSourceTime:kCMTimeZero];
+    NSDate *frameDeadline = [NSDate dateWithTimeIntervalSinceNow:15];
     for (NSInteger frame = 0; frame < 60; frame++) {
         while (!input.readyForMoreMediaData) {
+            if (writer.status == AVAssetWriterStatusFailed ||
+                writer.status == AVAssetWriterStatusCancelled ||
+                frameDeadline.timeIntervalSinceNow <= 0) {
+                [writer cancelWriting];
+                if (error != NULL) {
+                    *error = writer.error ?: [NSError
+                        errorWithDomain:@"PocketRootFFmpegIntegration" code:2
+                        userInfo:@{NSLocalizedDescriptionKey: @"Timed out while creating the fixture."}];
+                }
+                [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+                return nil;
+            }
             [NSThread sleepForTimeInterval:0.002];
         }
         CVPixelBufferRef pixelBuffer = NULL;
@@ -235,6 +253,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
                 *error = [NSError errorWithDomain:@"PocketRootFFmpegIntegration" code:2
                                          userInfo:@{NSLocalizedDescriptionKey: @"Could not allocate a fixture frame."}];
             }
+            [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
             return nil;
         }
         CVPixelBufferLockBaseAddress(pixelBuffer, 0);
@@ -249,17 +268,31 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
             if (error != NULL) {
                 *error = writer.error;
             }
+            [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
             return nil;
         }
     }
     [input markAsFinished];
     dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
     [writer finishWritingWithCompletionHandler:^{ dispatch_semaphore_signal(semaphore); }];
-    dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
+    long waitResult = dispatch_semaphore_wait(
+        semaphore,
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15 * NSEC_PER_SEC))
+    );
+    if (waitResult != 0) {
+        [writer cancelWriting];
+        if (error != NULL) {
+            *error = [NSError errorWithDomain:@"PocketRootFFmpegIntegration" code:3
+                                     userInfo:@{NSLocalizedDescriptionKey: @"Timed out while finalizing the fixture."}];
+        }
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+        return nil;
+    }
     if (writer.status != AVAssetWriterStatusCompleted) {
         if (error != NULL) {
             *error = writer.error;
         }
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
         return nil;
     }
     return url;
