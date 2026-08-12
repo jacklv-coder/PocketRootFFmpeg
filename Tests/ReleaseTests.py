@@ -57,14 +57,36 @@ class ReleaseTests(unittest.TestCase):
                 ARCHIVE.create_archive(delivery, root / "release.zip", "v0.1.0")
 
     def test_pending_iphone_evidence_is_valid_but_not_releasable(self):
-        evidence = READINESS.validate("v0.1.0", None, require_passed=False)
-        self.assertEqual(evidence["status"], "pending")
-        with self.assertRaisesRegex(ValueError, "has not passed"):
-            READINESS.validate(
-                "v0.1.0",
-                "0" * 40,
-                require_passed=True,
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            release = root / "Release"
+            release.mkdir()
+            evidence = {
+                "schemaVersion": 1,
+                "releaseTag": "v0.1.0",
+                "status": "pending",
+                "testedCommit": None,
+                "testedAt": None,
+                "deviceModel": None,
+                "osVersion": None,
+                "xcodeVersion": None,
+                "deliveryManifestSHA256": None,
+                "checks": {name: False for name in READINESS.REQUIRED_CHECKS},
+            }
+            (release / "iPhoneIntegration.json").write_text(
+                json.dumps(evidence), encoding="utf-8"
             )
+            with mock.patch.object(READINESS, "ROOT", root):
+                self.assertEqual(
+                    READINESS.validate("v0.1.0", None, require_passed=False),
+                    evidence,
+                )
+                with self.assertRaisesRegex(ValueError, "has not passed"):
+                    READINESS.validate(
+                        "v0.1.0",
+                        "0" * 40,
+                        require_passed=True,
+                    )
 
     def test_complete_iphone_evidence_is_releasable(self):
         with tempfile.TemporaryDirectory() as directory:
