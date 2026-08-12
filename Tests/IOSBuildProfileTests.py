@@ -68,7 +68,12 @@ class IOSBuildProfileTests(unittest.TestCase):
         self.assertIn('INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"', source)
         self.assertIn('make install DESTDIR="$INSTALL_ROOT"', source)
         self.assertNotIn('--prefix "$INSTALL_DIR"', source)
-        self.assertIn('export CFLAGS="-ffile-prefix-map=$SOURCE_DIR=/FFmpeg', source)
+        self.assertIn(
+            'export CFLAGS="-ffile-prefix-map=$WORK_ROOT=/PocketRootFFmpegBuild '
+            '-fdebug-prefix-map=$WORK_ROOT=/PocketRootFFmpegBuild"',
+            source,
+        )
+        self.assertNotIn("-ffile-prefix-map=$SOURCE_DIR", source)
 
     def test_rendered_profile_is_static_local_only_and_lgpl_safe(self):
         arguments = self.render("iphoneos")
