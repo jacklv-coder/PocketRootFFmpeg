@@ -12,8 +12,12 @@ import subprocess
 
 
 FORBIDDEN_SYMBOLS = re.compile(
-    r"(?:^|_)(?:ffmpeg_main|x264|x265|mp3lame|fdk_aac|openssl|gnutls|vpx)(?:_|$)",
-    re.IGNORECASE,
+    (
+        r"(?:^|_)(?:"
+        r"ffmpeg_main|x264|x265|vpx|lame|aacEnc(?:oder)?[A-Z]|aacDec(?:oder)?[A-Z]|"
+        r"SSL|OPENSSL|EVP|X509|BIO|GNUTLS|gnutls"
+        r")(?:_|$)?"
+    ),
 )
 
 
@@ -35,7 +39,7 @@ def audit_archive(path: pathlib.Path, platform: str) -> dict:
     architectures = run("xcrun", "lipo", "-archs", str(path)).split()
     if architectures != ["arm64"]:
         raise ValueError(f"Unexpected architectures for {platform}: {architectures}")
-    symbol_lines = [line.split() for line in run("xcrun", "nm", "-gU", str(path)).splitlines()]
+    symbol_lines = [line.split() for line in run("xcrun", "nm", "-g", str(path)).splitlines()]
     symbols = [parts[-1] for parts in symbol_lines if parts]
     forbidden = sorted({symbol for symbol in symbols if FORBIDDEN_SYMBOLS.search(symbol)})
     if forbidden:

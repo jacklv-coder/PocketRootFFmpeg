@@ -144,6 +144,7 @@ for SDK in iphoneos iphonesimulator; do
         --sdk "$SDK" \
         --sdk-path "$SDK_PATH" \
         --prefix "$INSTALL_PREFIX" \
+        --source-root "$SOURCE_DIR" \
         --cc "$(xcrun --sdk "$SDK" --find clang)" \
         --ar "$(xcrun --sdk "$SDK" --find ar)" \
         --ranlib "$(xcrun --sdk "$SDK" --find ranlib)" \
@@ -175,6 +176,7 @@ for SDK in iphoneos iphonesimulator; do
         --sdk "$SDK" \
         --sdk-path /SDKROOT \
         --prefix "$INSTALL_PREFIX" \
+        --source-root /SOURCE \
         --cc /TOOLCHAIN/clang \
         --ar /TOOLCHAIN/ar \
         --ranlib /TOOLCHAIN/ranlib \

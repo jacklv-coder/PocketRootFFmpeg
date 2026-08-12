@@ -39,9 +39,22 @@ class ComplianceTests(unittest.TestCase):
         self.assertEqual(profile["expectedEnabledExternalComponents"], ["videotoolbox", "zlib"])
 
     def test_binary_audit_matches_real_external_codec_symbol_prefixes(self):
-        for symbol in ("_vpx_codec_dec_init_ver", "_x264_encoder_open", "_fdk_aac_init"):
+        for symbol in (
+            "_vpx_codec_dec_init_ver",
+            "_x264_encoder_open",
+            "_lame_init",
+            "_aacEncOpen",
+            "_SSL_new",
+            "_EVP_DigestInit",
+            "_gnutls_init",
+        ):
             self.assertIsNotNone(BINARY_AUDIT.FORBIDDEN_SYMBOLS.search(symbol))
         self.assertIsNone(BINARY_AUDIT.FORBIDDEN_SYMBOLS.search("_avcodec_open2"))
+
+    def test_binary_audit_includes_undefined_symbols(self):
+        source = (ROOT / "Scripts/audit-ios-binary.py").read_text()
+        self.assertIn('run("xcrun", "nm", "-g", str(path))', source)
+        self.assertNotIn('run("xcrun", "nm", "-gU", str(path))', source)
 
     def test_checksum_manifest_excludes_itself_and_sorts_paths(self):
         with tempfile.TemporaryDirectory() as directory:

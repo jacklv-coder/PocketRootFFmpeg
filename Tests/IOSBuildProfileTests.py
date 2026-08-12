@@ -49,6 +49,7 @@ class IOSBuildProfileTests(unittest.TestCase):
         args.sdk = sdk
         args.sdk_path = "/Xcode/SDK"
         args.prefix = "/output"
+        args.source_root = "/source"
         args.cc = "/Xcode/clang"
         args.ar = "/Xcode/ar"
         args.ranlib = "/Xcode/ranlib"
@@ -58,10 +59,9 @@ class IOSBuildProfileTests(unittest.TestCase):
     def test_device_and_simulator_targets_are_explicit(self):
         device = self.render("iphoneos")
         simulator = self.render("iphonesimulator")
-        self.assertIn("--extra-cflags=-target arm64-apple-ios18.0 -isysroot /Xcode/SDK", device)
-        self.assertIn(
-            "--extra-cflags=-target arm64-apple-ios18.0-simulator -isysroot /Xcode/SDK",
-            simulator,
+        self.assertTrue(any(argument.startswith("--extra-cflags=-target arm64-apple-ios18.0 -isysroot /Xcode/SDK") for argument in device))
+        self.assertTrue(
+            any(argument.startswith("--extra-cflags=-target arm64-apple-ios18.0-simulator -isysroot /Xcode/SDK") for argument in simulator),
         )
 
     def test_build_prefix_is_stable_and_not_a_temporary_output_path(self):
@@ -192,6 +192,7 @@ class IOSBuildProfileTests(unittest.TestCase):
             sdk = "iphoneos"
             sdk_path = "/safe\n--enable-gpl"
             prefix = "/output"
+            source_root = "/source"
             cc = "/Xcode/clang"
             ar = "/Xcode/ar"
             ranlib = "/Xcode/ranlib"
