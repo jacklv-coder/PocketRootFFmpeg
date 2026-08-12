@@ -25,6 +25,9 @@ bash -n "$ROOT_DIR/Scripts/verify-reproducibility.sh"
 bash -n "$ROOT_DIR/Tests/verify-xcframework-link.sh"
 grep -Fq -- '--no-autostart' "$ROOT_DIR/Scripts/fetch-source.sh"
 grep -Fq 'git-gpgv-wrapper.sh' "$ROOT_DIR/Scripts/fetch-source.sh"
+grep -Fq 'for attempt in 1 2 3' "$ROOT_DIR/Scripts/fetch-source.sh"
+grep -Fq 'http.version=HTTP/1.1' "$ROOT_DIR/Scripts/fetch-source.sh"
+grep -Fq 'FFmpeg source fetch failed after 3 attempts.' "$ROOT_DIR/Scripts/fetch-source.sh"
 for variable in CFLAGS CPPFLAGS LDFLAGS MAKEFLAGS PKG_CONFIG_PATH SDKROOT; do
     grep -Eq "^[[:space:]]*$variable([[:space:]]|$)" \
         "$ROOT_DIR/Scripts/build-ios.sh"

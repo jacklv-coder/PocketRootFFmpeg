@@ -143,7 +143,27 @@ mkdir -m 700 "$GNUPGHOME"
 
 git -C "$WORK_ROOT" init -q repository
 git -C "$SOURCE_REPOSITORY" remote add origin "$REPOSITORY"
-git -C "$SOURCE_REPOSITORY" fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+FETCH_SUCCEEDED=false
+for attempt in 1 2 3; do
+    if GIT_TERMINAL_PROMPT=0 git \
+        -c http.version=HTTP/1.1 \
+        -c http.lowSpeedLimit=1024 \
+        -c http.lowSpeedTime=60 \
+        -C "$SOURCE_REPOSITORY" fetch --depth=1 origin \
+        "refs/tags/$TAG:refs/tags/$TAG"; then
+        FETCH_SUCCEEDED=true
+        break
+    fi
+
+    if [[ "$attempt" -lt 3 ]]; then
+        echo "FFmpeg source fetch failed (attempt $attempt/3); retrying." >&2
+        sleep "$((attempt * 2))"
+    fi
+done
+[[ "$FETCH_SUCCEEDED" == true ]] || {
+    echo "FFmpeg source fetch failed after 3 attempts." >&2
+    exit 1
+}
 
 [[ "$(git -C "$SOURCE_REPOSITORY" rev-parse "$TAG")" == "$TAG_OBJECT" ]] || {
     echo "FFmpeg tag object does not match the reviewed pin." >&2
