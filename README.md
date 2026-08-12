@@ -5,7 +5,7 @@ Audited, opt-in native FFmpeg delivery for PocketRoot on iOS.
 This repository is intentionally separate from PocketRoot's default Swift
 package and Alpine RootFS. Importing PocketRoot does not add FFmpeg, codecs,
 network protocols, or media binaries to an App. This repository is not yet a
-released binary dependency.
+released binary dependency; the first candidate is `v0.1.0`.
 
 ## Verified source
 
@@ -85,7 +85,7 @@ Package a completed build into an opt-in static XCFramework with its evidence:
 ```
 
 The delivery includes separate arm64 iOS and Simulator variants, public FFmpeg
-headers, the corresponding verified source archive, LGPL license texts, an
+headers, the corresponding verified source archive, LGPL license texts, a
 reviewed downstream patch, exact build metadata, SPDX 2.3 SBOM, binary audit, and
 SHA-256 manifest. `verify-reproducibility.sh` compares the complete manifest of
 two independently produced deliveries.
@@ -101,6 +101,16 @@ iPhone/iPad and Apple Silicon Simulator, with VideoToolbox enabled and no LAME,
 GPL, nonfree, network, CLI, or guest/iSH offload. Deterministic slice builds and
 local XCFramework packaging are available. No binary release is published until
 reproducibility and iPhone integration tests also pass.
+
+`Release/iPhoneIntegration.json` is the fail-closed publication gate. It remains
+`pending` until the exact candidate commit passes JPEG/PNG extraction,
+cancellation, timeout, and output-limit checks on a physical iPhone. Only then
+may an annotated `v0.1.0` tag be created and the manual Binary release workflow
+run. That workflow requires the tag to resolve to its checked-out commit, checks
+that the tested commit is an ancestor and that only the evidence file changed
+after testing, independently rebuilds and compares two complete deliveries,
+creates byte-identical deterministic ZIP archives, and refuses to overwrite an
+existing GitHub Release.
 
 The MIT license in this repository covers PocketRoot-authored scripts and
 wrappers. FFmpeg remains under its upstream licenses; fetching source does not

@@ -15,6 +15,8 @@ python3 -m json.tool "$ROOT_DIR/Manifests/ffmpeg-source.json" >/dev/null
 python3 -m json.tool "$ROOT_DIR/Manifests/ios-lgpl-profile.json" >/dev/null
 python3 "$ROOT_DIR/Tests/IOSBuildProfileTests.py"
 python3 "$ROOT_DIR/Tests/ComplianceTests.py"
+python3 "$ROOT_DIR/Tests/ReleaseTests.py"
+python3 "$ROOT_DIR/Scripts/verify-release-readiness.py" --tag v0.1.0
 bash -n "$ROOT_DIR/Scripts/build-ios.sh"
 bash -n "$ROOT_DIR/Scripts/fetch-source.sh"
 bash -n "$ROOT_DIR/Scripts/git-gpgv-wrapper.sh"
