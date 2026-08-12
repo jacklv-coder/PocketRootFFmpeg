@@ -58,11 +58,27 @@ class IOSBuildProfileTests(unittest.TestCase):
     def test_device_and_simulator_targets_are_explicit(self):
         device = self.render("iphoneos")
         simulator = self.render("iphonesimulator")
-        self.assertIn("--extra-cflags=-target arm64-apple-ios18.0 -isysroot /Xcode/SDK", device)
-        self.assertIn(
-            "--extra-cflags=-target arm64-apple-ios18.0-simulator -isysroot /Xcode/SDK",
-            simulator,
+        self.assertTrue(any(argument.startswith("--extra-cflags=-target arm64-apple-ios18.0 -isysroot /Xcode/SDK") for argument in device))
+        self.assertTrue(
+            any(argument.startswith("--extra-cflags=-target arm64-apple-ios18.0-simulator -isysroot /Xcode/SDK") for argument in simulator),
         )
+
+    def test_build_prefix_is_stable_and_not_a_temporary_output_path(self):
+        source = (ROOT / "Scripts/build-ios.sh").read_text()
+        self.assertIn('INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"', source)
+        self.assertIn('make install DESTDIR="$INSTALL_ROOT"', source)
+        self.assertNotIn('--prefix "$INSTALL_DIR"', source)
+        self.assertIn('while [[ "$TEMP_ROOT" != "/" && "$TEMP_ROOT" == */ ]]', source)
+        self.assertIn('TEMP_ROOT="${TEMP_ROOT%/}"', source)
+        self.assertIn(
+            'WORK_ROOT="$(mktemp -d "$TEMP_ROOT/pocketroot-ffmpeg-build.XXXXXX")"', source
+        )
+        self.assertIn(
+            'export CFLAGS="-ffile-prefix-map=$WORK_ROOT=/PocketRootFFmpegBuild '
+            '-fdebug-prefix-map=$WORK_ROOT=/PocketRootFFmpegBuild"',
+            source,
+        )
+        self.assertNotIn("-ffile-prefix-map=$SOURCE_DIR", source)
 
     def test_rendered_profile_is_static_local_only_and_lgpl_safe(self):
         arguments = self.render("iphoneos")
