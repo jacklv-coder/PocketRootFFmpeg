@@ -23,6 +23,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
 @property(nonatomic, copy) NSString *deviceModel;
 @property(nonatomic) BOOL hasStarted;
 @property(nonatomic) BOOL cancellationInFlight;
+@property(nonatomic) BOOL runCompletionRendered;
 @end
 
 @implementation PRIntegrationViewController
@@ -146,6 +147,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
 
 - (void)runAllChecks {
     self.runButton.enabled = NO;
+    self.runCompletionRendered = NO;
     self.evidenceCopyButton.enabled = NO;
     for (NSString *name in self.orderedChecks) {
         self.checks[name] = @NO;
@@ -184,6 +186,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
         self.evidenceView.text = [self evidenceJSON];
         NSLog(@"[PocketRootFFmpegIntegration] evidence=%@", self.evidenceView.text);
         self.evidenceCopyButton.enabled = YES;
+        self.runCompletionRendered = YES;
         self.runButton.enabled = !self.cancellationInFlight;
     });
 }
@@ -198,7 +201,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
         [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.cancellationInFlight = NO;
-            self.runButton.enabled = YES;
+            self.runButton.enabled = self.runCompletionRendered;
         });
     });
 }
