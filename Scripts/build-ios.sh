@@ -29,7 +29,7 @@ OUTPUT_DIR="$1"
     exit 2
 }
 
-for command in git gpg make python3 xcrun; do
+for command in git gpg gzip make python3 xcrun; do
     require_command "$command"
 done
 
@@ -75,6 +75,7 @@ cleanup() {
 trap cleanup EXIT
 
 SOURCE_DIR="$WORK_ROOT/source"
+SOURCE_ARCHIVE="$WORK_ROOT/ffmpeg-source.tar"
 STAGING_DIR="$WORK_ROOT/output"
 BUILD_JOBS="${POCKETROOT_FFMPEG_BUILD_JOBS:-$(sysctl -n hw.ncpu)}"
 [[ "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]] || {
@@ -127,20 +128,22 @@ for variable in "${SANITIZED_BUILD_VARIABLES[@]}"; do
     unset "$variable"
 done
 
-"$ROOT_DIR/Scripts/fetch-source.sh" "$SOURCE_DIR"
-mkdir -p "$STAGING_DIR/slices" "$STAGING_DIR/metadata"
+"$ROOT_DIR/Scripts/fetch-source.sh" "$SOURCE_DIR" "$SOURCE_ARCHIVE"
+mkdir -p "$STAGING_DIR/slices" "$STAGING_DIR/metadata" "$STAGING_DIR/source"
 
 for SDK in iphoneos iphonesimulator; do
     SDK_PATH="$(xcrun --sdk "$SDK" --show-sdk-path)"
     BUILD_DIR="$WORK_ROOT/build/$SDK"
     INSTALL_DIR="$STAGING_DIR/slices/$SDK"
+    INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"
+    INSTALL_ROOT="$WORK_ROOT/install-root/$SDK"
     mkdir -p "$BUILD_DIR"
 
     ARGUMENTS_FILE="$WORK_ROOT/$SDK-configure-arguments.txt"
     "$ROOT_DIR/Scripts/render-ios-config.py" \
         --sdk "$SDK" \
         --sdk-path "$SDK_PATH" \
-        --prefix "$INSTALL_DIR" \
+        --prefix "$INSTALL_PREFIX" \
         --cc "$(xcrun --sdk "$SDK" --find clang)" \
         --ar "$(xcrun --sdk "$SDK" --find ar)" \
         --ranlib "$(xcrun --sdk "$SDK" --find ranlib)" \
@@ -161,16 +164,17 @@ for SDK in iphoneos iphonesimulator; do
         "$ROOT_DIR/Scripts/audit-ios-config.py" \
             config.h config_components.h "$SOURCE_DIR/configure"
         make -j"$BUILD_JOBS"
-        make install
+        make install DESTDIR="$INSTALL_ROOT"
     )
 
+    mv "$INSTALL_ROOT$INSTALL_PREFIX" "$INSTALL_DIR"
     rm -rf "$INSTALL_DIR/lib/pkgconfig"
     cp "$ARGUMENTS_FILE" \
         "$STAGING_DIR/metadata/$SDK-configure-arguments.txt"
     "$ROOT_DIR/Scripts/render-ios-config.py" \
         --sdk "$SDK" \
         --sdk-path /SDKROOT \
-        --prefix "/OUTPUT/slices/$SDK" \
+        --prefix "$INSTALL_PREFIX" \
         --cc /TOOLCHAIN/clang \
         --ar /TOOLCHAIN/ar \
         --ranlib /TOOLCHAIN/ranlib \
@@ -187,6 +191,11 @@ for SDK in iphoneos iphonesimulator; do
 done > "$STAGING_DIR/metadata/sdk-build-versions.txt"
 cp "$ROOT_DIR/Manifests/ffmpeg-source.json" "$STAGING_DIR/metadata/"
 cp "$ROOT_DIR/Manifests/ios-lgpl-profile.json" "$STAGING_DIR/metadata/"
+gzip -n -9 < "$SOURCE_ARCHIVE" > "$STAGING_DIR/source/ffmpeg-source.tar.gz"
+cp "$SOURCE_DIR/LICENSE.md" "$STAGING_DIR/source/FFmpeg-LICENSE.md"
+cp "$SOURCE_DIR/COPYING.LGPLv2.1" "$STAGING_DIR/source/"
+cp "$SOURCE_DIR/COPYING.LGPLv3" "$STAGING_DIR/source/"
+: > "$STAGING_DIR/source/changes.diff"
 
 mv "$STAGING_DIR" "$OUTPUT_DIR"
 echo "Built reviewed FFmpeg iOS slices: $OUTPUT_DIR"

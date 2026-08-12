@@ -64,6 +64,12 @@ class IOSBuildProfileTests(unittest.TestCase):
             simulator,
         )
 
+    def test_build_prefix_is_stable_and_not_a_temporary_output_path(self):
+        source = (ROOT / "Scripts/build-ios.sh").read_text()
+        self.assertIn('INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"', source)
+        self.assertIn('make install DESTDIR="$INSTALL_ROOT"', source)
+        self.assertNotIn('--prefix "$INSTALL_DIR"', source)
+
     def test_rendered_profile_is_static_local_only_and_lgpl_safe(self):
         arguments = self.render("iphoneos")
         for required in (

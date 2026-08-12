@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST_PATH="$ROOT_DIR/Manifests/ffmpeg-source.json"
 
 usage() {
-    echo "Usage: $0 /absolute/new/source-directory" >&2
+    echo "Usage: $0 /absolute/new/source-directory [absolute/new/source-archive.tar]" >&2
 }
 
 sha256_file() {
@@ -23,7 +23,7 @@ require_command() {
     }
 }
 
-[[ "$#" -eq 1 ]] || { usage; exit 2; }
+[[ "$#" -ge 1 && "$#" -le 2 ]] || { usage; exit 2; }
 DESTINATION="$1"
 [[ "$DESTINATION" == /* && "$DESTINATION" != "/" ]] || {
     echo "Destination must be a specific absolute path." >&2
@@ -33,6 +33,21 @@ DESTINATION="$1"
     echo "Destination already exists: $DESTINATION" >&2
     exit 2
 }
+ARCHIVE_DESTINATION="${2:-}"
+if [[ -n "$ARCHIVE_DESTINATION" ]]; then
+    [[ "$ARCHIVE_DESTINATION" == /* && "$ARCHIVE_DESTINATION" != "/" ]] || {
+        echo "Source archive must be a specific absolute path." >&2
+        exit 2
+    }
+    [[ ! -e "$ARCHIVE_DESTINATION" ]] || {
+        echo "Source archive already exists: $ARCHIVE_DESTINATION" >&2
+        exit 2
+    }
+    [[ -d "$(dirname "$ARCHIVE_DESTINATION")" ]] || {
+        echo "Source archive parent directory does not exist." >&2
+        exit 2
+    }
+fi
 
 require_command awk
 require_command git
@@ -178,5 +193,8 @@ tar -xf "$ARCHIVE" -C "$DESTINATION" --strip-components=1
     echo "Verified source extraction is missing upstream license files." >&2
     exit 1
 }
+if [[ -n "$ARCHIVE_DESTINATION" ]]; then
+    cp "$ARCHIVE" "$ARCHIVE_DESTINATION"
+fi
 
 echo "Verified FFmpeg $VERSION source: $DESTINATION"

@@ -63,13 +63,33 @@ audits the complete resolved component set. Network, command-line programs,
 avdevice, GPL, version-3-only, nonfree, shared libraries, and external codec
 libraries remain disabled.
 
+## XCFramework and compliance delivery
+
+Package a completed build into an opt-in static XCFramework with its evidence:
+
+```sh
+./Scripts/package-xcframework.sh \
+  /absolute/path/to/build-output \
+  /absolute/path/to/new/delivery
+```
+
+The delivery includes separate arm64 iOS and Simulator variants, public FFmpeg
+headers, the corresponding verified source archive, LGPL license texts, an
+empty downstream patch, exact build metadata, SPDX 2.3 SBOM, binary audit, and
+SHA-256 manifest. `verify-reproducibility.sh` compares the complete manifest of
+two independently produced deliveries.
+
+This package helps hosts satisfy source and build disclosure requirements, but
+a host that statically links it is responsible for the LGPL relinking path for
+its own app object code and distribution model. This is not legal advice.
+
 ## Delivery boundary
 
 The first binary profile is LGPL-only, local-file/pipe-only, arm64 for
 iPhone/iPad and Apple Silicon Simulator, with VideoToolbox enabled and no LAME,
-GPL, nonfree, network, CLI, or guest/iSH offload. Deterministic slice builds are
-now available; no XCFramework is published until the license materials, source
-offer, SBOM, binary scan, reproducibility, and iPhone tests all pass.
+GPL, nonfree, network, CLI, or guest/iSH offload. Deterministic slice builds and
+local XCFramework packaging are available. No binary release is published until
+reproducibility and iPhone integration tests also pass.
 
 The MIT license in this repository covers PocketRoot-authored scripts and
 wrappers. FFmpeg remains under its upstream licenses; fetching source does not
