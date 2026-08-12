@@ -1,0 +1,4 @@
+module PocketRootFFmpegBackend {
+    header "PocketRootFFmpegBackend.h"
+    export *
+}

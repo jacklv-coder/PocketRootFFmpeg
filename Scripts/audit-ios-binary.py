@@ -19,6 +19,12 @@ FORBIDDEN_SYMBOLS = re.compile(
         r")(?:_|$)?"
     ),
 )
+REQUIRED_BACKEND_SYMBOLS = {
+    "_prffmpeg_cancellation_cancel",
+    "_prffmpeg_cancellation_create",
+    "_prffmpeg_cancellation_destroy",
+    "_prffmpeg_extract_thumbnail",
+}
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -44,6 +50,16 @@ def audit_archive(path: pathlib.Path, platform: str) -> dict:
     forbidden = sorted({symbol for symbol in symbols if FORBIDDEN_SYMBOLS.search(symbol)})
     if forbidden:
         raise ValueError(f"Forbidden symbols in {platform}: {forbidden}")
+    defined_symbol_lines = [
+        line.split()
+        for line in run("xcrun", "nm", "-gU", str(path)).splitlines()
+    ]
+    defined_symbols = {parts[-1] for parts in defined_symbol_lines if parts}
+    missing_backend_symbols = sorted(REQUIRED_BACKEND_SYMBOLS - defined_symbols)
+    if missing_backend_symbols:
+        raise ValueError(
+            f"Missing PocketRoot backend symbols in {platform}: {missing_backend_symbols}"
+        )
     return {
         "platform": platform,
         "path": path.name,
@@ -51,6 +67,7 @@ def audit_archive(path: pathlib.Path, platform: str) -> dict:
         "architectures": architectures,
         "globalDefinedSymbolCount": len(symbols),
         "forbiddenSymbolMatches": forbidden,
+        "requiredBackendSymbols": sorted(REQUIRED_BACKEND_SYMBOLS),
     }
 
 

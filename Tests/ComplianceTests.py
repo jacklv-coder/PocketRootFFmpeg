@@ -54,7 +54,22 @@ class ComplianceTests(unittest.TestCase):
     def test_binary_audit_includes_undefined_symbols(self):
         source = (ROOT / "Scripts/audit-ios-binary.py").read_text()
         self.assertIn('run("xcrun", "nm", "-g", str(path))', source)
-        self.assertNotIn('run("xcrun", "nm", "-gU", str(path))', source)
+        self.assertIn('run("xcrun", "nm", "-gU", str(path))', source)
+        self.assertLess(
+            source.index('run("xcrun", "nm", "-g", str(path))'),
+            source.index('run("xcrun", "nm", "-gU", str(path))'),
+        )
+
+    def test_binary_audit_requires_descriptor_backend_symbols(self):
+        self.assertEqual(
+            BINARY_AUDIT.REQUIRED_BACKEND_SYMBOLS,
+            {
+                "_prffmpeg_cancellation_cancel",
+                "_prffmpeg_cancellation_create",
+                "_prffmpeg_cancellation_destroy",
+                "_prffmpeg_extract_thumbnail",
+            },
+        )
 
     def test_checksum_manifest_excludes_itself_and_sorts_paths(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -74,6 +89,46 @@ class ComplianceTests(unittest.TestCase):
         self.assertIn("application object code", relinking)
         self.assertIn("LGPL", notice)
         self.assertIn("Source/ffmpeg-source.tar.gz", notice)
+        self.assertIn("Source/pocketroot-backend/", notice)
+
+    def test_backend_source_is_included_and_sbom_models_both_licenses(self):
+        build = (ROOT / "Scripts/build-ios.sh").read_text()
+        package = (ROOT / "Scripts/package-xcframework.sh").read_text()
+        spdx = (ROOT / "Scripts/generate-spdx.py").read_text()
+        self.assertIn('"$STAGING_DIR/source/pocketroot-backend/"', build)
+        self.assertIn("PocketRootFFmpegBackend.c", build)
+        self.assertIn('--backend-source "$BUILD_OUTPUT/source/pocketroot-backend/', package)
+        self.assertIn('"licenseDeclared": "MIT"', spdx)
+        self.assertIn('"licenseDeclared": "LGPL-2.1-or-later AND MIT"', spdx)
+
+    def test_backend_source_changes_spdx_namespace(self):
+        source = (ROOT / "Scripts/generate-spdx.py").read_text()
+        self.assertIn("backend_source_sha256 = sha256(args.backend_source)", source)
+        self.assertIn("backend_source_sha256,", source)
+
+    def test_backend_skips_unbounded_stream_info_probe(self):
+        source = (
+            ROOT / "Sources/CPocketRootFFmpegBackend/PocketRootFFmpegBackend.c"
+        ).read_text()
+        self.assertNotIn("avformat_find_stream_info", source)
+        self.assertIn("format->format_probesize = maximum_format_probe_bytes", source)
+        self.assertIn("format->max_streams = maximum_media_streams", source)
+        self.assertIn("format->max_index_size = maximum_index_bytes_per_stream", source)
+
+    def test_backend_caps_packet_allocations_before_demuxing(self):
+        source = (
+            ROOT / "Sources/CPocketRootFFmpegBackend/PocketRootFFmpegBackend.c"
+        ).read_text()
+        build = (ROOT / "Scripts/build-ios.sh").read_text()
+        patch = (
+            ROOT / "Patches/ffmpeg-limit-packet-allocation.patch"
+        ).read_text()
+        apply_limit = source.index("io->max_packet_size = maximum_encoded_packet_bytes")
+        open_input = source.index("avformat_open_input")
+        self.assertLess(apply_limit, open_input)
+        self.assertIn('git -C "$SOURCE_DIR" apply --check', build)
+        self.assertIn("s->max_packet_size - orig_size", patch)
+        self.assertIn("total_size > s1->pb->max_packet_size", patch)
 
 
 if __name__ == "__main__":

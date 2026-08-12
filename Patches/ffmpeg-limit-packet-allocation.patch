@@ -1,0 +1,24 @@
+diff --git a/libavformat/img2dec.c b/libavformat/img2dec.c
+index b67ec36426..24ec880189 100644
+--- a/libavformat/img2dec.c
++++ b/libavformat/img2dec.c
+@@ -468,3 +468,6 @@ static int ff_img_read_packet(AVFormatContext *s1, AVPacket *pkt)
++    if (s1->pb->max_packet_size > 0 && total_size > s1->pb->max_packet_size)
++        return AVERROR(ERANGE);
++
+     res = av_new_packet(pkt, total_size);
+     if (res < 0) {
+         goto fail;
+diff --git a/libavformat/utils.c b/libavformat/utils.c
+index 0509dba8e2..c0f64bcced 100644
+--- a/libavformat/utils.c
++++ b/libavformat/utils.c
+@@ -64,3 +64,8 @@ static int append_packet_chunked(AVIOContext *s, AVPacket *pkt, int size)
++    if (size < 0 || (s->max_packet_size > 0 &&
++        (orig_size > s->max_packet_size ||
++         size > s->max_packet_size - orig_size)))
++        return AVERROR(ERANGE);
++
+     do {
+         int prev_size = pkt->size;
+         int read_size;

@@ -19,6 +19,7 @@ def main() -> int:
     parser.add_argument("--source-manifest", type=pathlib.Path, required=True)
     parser.add_argument("--profile", type=pathlib.Path, required=True)
     parser.add_argument("--source-archive", type=pathlib.Path, required=True)
+    parser.add_argument("--backend-source", type=pathlib.Path, required=True)
     parser.add_argument("--iphoneos-library", type=pathlib.Path, required=True)
     parser.add_argument("--simulator-library", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
@@ -29,8 +30,14 @@ def main() -> int:
     timestamp = datetime.datetime.fromtimestamp(
         profile["sourceDateEpoch"], datetime.timezone.utc
     ).strftime("%Y-%m-%dT%H:%M:%SZ")
+    backend_source_sha256 = sha256(args.backend_source)
     namespace_seed = ":".join(
-        (sha256(args.source_archive), sha256(args.iphoneos_library), sha256(args.simulator_library))
+        (
+            sha256(args.source_archive),
+            backend_source_sha256,
+            sha256(args.iphoneos_library),
+            sha256(args.simulator_library),
+        )
     )
     namespace = hashlib.sha256(namespace_seed.encode()).hexdigest()
     document = {
@@ -61,13 +68,28 @@ def main() -> int:
                 }],
             },
             {
+                "name": "PocketRootFFmpeg descriptor backend",
+                "SPDXID": "SPDXRef-Package-PocketRoot-Backend",
+                "versionInfo": "unreleased",
+                "downloadLocation": "NOASSERTION",
+                "filesAnalyzed": False,
+                "licenseConcluded": "MIT",
+                "licenseDeclared": "MIT",
+                "copyrightText": "NOASSERTION",
+                "checksums": [{
+                    "algorithm": "SHA256",
+                    "checksumValue": backend_source_sha256,
+                }],
+                "primaryPackagePurpose": "LIBRARY",
+            },
+            {
                 "name": "PocketRootFFmpeg iOS static library",
                 "SPDXID": "SPDXRef-Package-PocketRootFFmpeg-iPhoneOS",
                 "versionInfo": source["version"],
                 "downloadLocation": "NOASSERTION",
                 "filesAnalyzed": False,
-                "licenseConcluded": "LGPL-2.1-or-later",
-                "licenseDeclared": "LGPL-2.1-or-later",
+                "licenseConcluded": "LGPL-2.1-or-later AND MIT",
+                "licenseDeclared": "LGPL-2.1-or-later AND MIT",
                 "copyrightText": "NOASSERTION",
                 "checksums": [{"algorithm": "SHA256", "checksumValue": sha256(args.iphoneos_library)}],
                 "primaryPackagePurpose": "LIBRARY",
@@ -79,8 +101,8 @@ def main() -> int:
                 "versionInfo": source["version"],
                 "downloadLocation": "NOASSERTION",
                 "filesAnalyzed": False,
-                "licenseConcluded": "LGPL-2.1-or-later",
-                "licenseDeclared": "LGPL-2.1-or-later",
+                "licenseConcluded": "LGPL-2.1-or-later AND MIT",
+                "licenseDeclared": "LGPL-2.1-or-later AND MIT",
                 "copyrightText": "NOASSERTION",
                 "checksums": [{"algorithm": "SHA256", "checksumValue": sha256(args.simulator_library)}],
                 "primaryPackagePurpose": "LIBRARY",
@@ -92,6 +114,8 @@ def main() -> int:
             {"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Package-PocketRootFFmpeg-Simulator"},
             {"spdxElementId": "SPDXRef-Package-PocketRootFFmpeg-iPhoneOS", "relationshipType": "GENERATED_FROM", "relatedSpdxElement": "SPDXRef-Package-FFmpeg-Source"},
             {"spdxElementId": "SPDXRef-Package-PocketRootFFmpeg-Simulator", "relationshipType": "GENERATED_FROM", "relatedSpdxElement": "SPDXRef-Package-FFmpeg-Source"},
+            {"spdxElementId": "SPDXRef-Package-PocketRootFFmpeg-iPhoneOS", "relationshipType": "GENERATED_FROM", "relatedSpdxElement": "SPDXRef-Package-PocketRoot-Backend"},
+            {"spdxElementId": "SPDXRef-Package-PocketRootFFmpeg-Simulator", "relationshipType": "GENERATED_FROM", "relatedSpdxElement": "SPDXRef-Package-PocketRoot-Backend"},
         ],
     }
     args.output.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
