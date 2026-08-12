@@ -63,6 +63,11 @@ jobs:
           ./Scripts/package-xcframework.sh "$RUNNER_TEMP/build-b" "$RUNNER_TEMP/delivery-b"
           ./Scripts/verify-reproducibility.sh "$RUNNER_TEMP/delivery-a" "$RUNNER_TEMP/delivery-b"
           ./Tests/verify-xcframework-link.sh "$RUNNER_TEMP/delivery-a"
+          tested_delivery_sha256="$(python3 -c \
+            'import json; print(json.load(open("Release/iPhoneIntegration.json"))["deliveryManifestSHA256"])')"
+          actual_delivery_sha256="$(shasum -a 256 \
+            "$RUNNER_TEMP/delivery-a/Compliance/SHA256SUMS" | cut -d ' ' -f 1)"
+          test "$actual_delivery_sha256" = "$tested_delivery_sha256"
       - name: Create and compare deterministic release archives
         env:
           RELEASE_TAG: ${{ inputs.tag }}

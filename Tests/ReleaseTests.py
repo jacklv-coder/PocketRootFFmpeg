@@ -81,6 +81,7 @@ class ReleaseTests(unittest.TestCase):
                 "deviceModel": "iPhone18,1",
                 "osVersion": "26.0",
                 "xcodeVersion": "26.5",
+                "deliveryManifestSHA256": "3" * 64,
                 "checks": {name: True for name in READINESS.REQUIRED_CHECKS},
             }
             (release / "iPhoneIntegration.json").write_text(
@@ -123,6 +124,7 @@ class ReleaseTests(unittest.TestCase):
                 "deviceModel": "arm64",
                 "osVersion": "26.0",
                 "xcodeVersion": "26.5",
+                "deliveryManifestSHA256": "3" * 64,
                 "checks": {name: True for name in READINESS.REQUIRED_CHECKS},
             }
             (release / "iPhoneIntegration.json").write_text(
@@ -144,6 +146,8 @@ class ReleaseTests(unittest.TestCase):
             "git merge-base --is-ancestor",
             'test -z "$unexpected_changes"',
             "verify-reproducibility.sh",
+            "deliveryManifestSHA256",
+            'test "$actual_delivery_sha256" = "$tested_delivery_sha256"',
             'cmp "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/repeat-$asset"',
             '! gh release view "$RELEASE_TAG"',
             "--verify-tag",

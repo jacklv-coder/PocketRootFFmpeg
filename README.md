@@ -106,7 +106,11 @@ reproducibility and iPhone integration tests also pass.
 `pending` until the exact candidate commit passes JPEG/PNG extraction,
 cancellation, timeout, and output-limit checks on a physical iPhone. Only then
 may an annotated `v0.1.0` tag be created and the manual Binary release workflow
-run. That workflow requires the tag to resolve to its checked-out commit, checks
+run. The internal
+[`Tests/iPhoneIntegrationHost`](Tests/iPhoneIntegrationHost/README.md) App
+generates the fixture, runs all five checks, and emits candidate-bound evidence;
+it is a release tool rather than another public SDK Demo. The release workflow
+requires the tag to resolve to its checked-out commit, checks
 that the tested commit is an ancestor and that only the evidence file changed
 after testing, independently rebuilds and compares two complete deliveries,
 creates byte-identical deterministic ZIP archives, and refuses to overwrite an
