@@ -187,6 +187,13 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
     });
 }
 
+- (void)cancelWriterAsync:(AVAssetWriter *)writer outputURL:(NSURL *)url {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [writer cancelWriting];
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+    });
+}
+
 - (NSURL *)createFixture:(NSError **)error {
     NSString *name = [NSString stringWithFormat:@"fixture-%@.mp4", NSUUID.UUID.UUIDString];
     NSURL *url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:name]];
@@ -234,13 +241,12 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
             if (writer.status == AVAssetWriterStatusFailed ||
                 writer.status == AVAssetWriterStatusCancelled ||
                 frameDeadline.timeIntervalSinceNow <= 0) {
-                [writer cancelWriting];
                 if (error != NULL) {
                     *error = writer.error ?: [NSError
                         errorWithDomain:@"PocketRootFFmpegIntegration" code:2
                         userInfo:@{NSLocalizedDescriptionKey: @"Timed out while creating the fixture."}];
                 }
-                [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+                [self cancelWriterAsync:writer outputURL:url];
                 return nil;
             }
             [NSThread sleepForTimeInterval:0.002];
@@ -280,12 +286,11 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
         dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15 * NSEC_PER_SEC))
     );
     if (waitResult != 0) {
-        [writer cancelWriting];
         if (error != NULL) {
             *error = [NSError errorWithDomain:@"PocketRootFFmpegIntegration" code:3
                                      userInfo:@{NSLocalizedDescriptionKey: @"Timed out while finalizing the fixture."}];
         }
-        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+        [self cancelWriterAsync:writer outputURL:url];
         return nil;
     }
     if (writer.status != AVAssetWriterStatusCompleted) {
