@@ -26,6 +26,21 @@ AUDITOR = load_script("audit-ios-config.py")
 
 
 class IOSBuildProfileTests(unittest.TestCase):
+    CONFIGURE_SOURCE = "".join(
+        f'{name}="\n{values}\n"\n'
+        for name, values in (
+            ("EXTERNAL_AUTODETECT_LIBRARY_LIST", "    iconv lzma zlib"),
+            ("EXTERNAL_LIBRARY_GPL_LIST", "    libx264"),
+            ("EXTERNAL_LIBRARY_NONFREE_LIST", "    libfdk_aac"),
+            ("EXTERNAL_LIBRARY_VERSION3_LIST", "    gmp"),
+            ("EXTERNAL_LIBRARY_GPLV3_LIST", "    libsmbclient"),
+            ("EXTERNAL_LIBRARY_LIST", "    $EXTERNAL_LIBRARY_GPL_LIST openssl"),
+            ("HWACCEL_AUTODETECT_LIBRARY_LIST", "    videotoolbox vulkan"),
+            ("HWACCEL_LIBRARY_NONFREE_LIST", "    libnpp"),
+            ("HWACCEL_LIBRARY_LIST", "    $HWACCEL_LIBRARY_NONFREE_LIST opencl"),
+        )
+    )
+
     def render(self, sdk: str) -> list[str]:
         class Arguments:
             pass
@@ -119,7 +134,7 @@ class IOSBuildProfileTests(unittest.TestCase):
 
     def test_auditor_accepts_only_the_reviewed_resolved_configuration(self):
         config, components = self.audited_configuration()
-        AUDITOR.audit_configuration(PROFILE, config, components)
+        AUDITOR.audit_configuration(PROFILE, config, components, self.CONFIGURE_SOURCE)
 
     def test_auditor_rejects_an_unreviewed_enabled_component(self):
         config, components = self.audited_configuration()
@@ -128,15 +143,27 @@ class IOSBuildProfileTests(unittest.TestCase):
                 PROFILE,
                 config,
                 components + "\n#define CONFIG_HTTP_PROTOCOL 1",
+                self.CONFIGURE_SOURCE,
             )
 
     def test_auditor_rejects_an_external_library(self):
         config, components = self.audited_configuration()
-        with self.assertRaisesRegex(ValueError, "Unexpected external libraries"):
+        with self.assertRaisesRegex(ValueError, "unexpected=.*libx264"):
             AUDITOR.audit_configuration(
                 PROFILE,
                 config + "\n#define CONFIG_LIBX264 1",
                 components,
+                self.CONFIGURE_SOURCE,
+            )
+
+    def test_auditor_rejects_external_libraries_without_lib_prefix(self):
+        config, components = self.audited_configuration()
+        with self.assertRaisesRegex(ValueError, "unexpected=.*lzma.*openssl"):
+            AUDITOR.audit_configuration(
+                PROFILE,
+                config + "\n#define CONFIG_LZMA 1\n#define CONFIG_OPENSSL 1",
+                components,
+                self.CONFIGURE_SOURCE,
             )
 
     def test_auditor_rejects_an_unreviewed_internal_library(self):
@@ -146,6 +173,7 @@ class IOSBuildProfileTests(unittest.TestCase):
                 PROFILE,
                 config + "\n#define CONFIG_POSTPROC 1",
                 components,
+                self.CONFIGURE_SOURCE,
             )
 
     def test_path_arguments_fail_closed(self):

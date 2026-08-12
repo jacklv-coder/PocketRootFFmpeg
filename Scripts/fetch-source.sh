@@ -37,6 +37,7 @@ DESTINATION="$1"
 require_command awk
 require_command git
 require_command gpg
+require_command gpgconf
 require_command python3
 require_command tar
 
@@ -115,6 +116,9 @@ KEY_SHA256="${PIN_VALUES[10]}"
 
 WORK_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/pocketroot-ffmpeg-source.XXXXXX")"
 cleanup() {
+    if [[ -n "${GNUPGHOME:-}" && -d "$GNUPGHOME" ]]; then
+        GNUPGHOME="$GNUPGHOME" gpgconf --kill gpg-agent >/dev/null 2>&1 || true
+    fi
     rm -rf "$WORK_ROOT"
 }
 trap cleanup EXIT
@@ -123,6 +127,7 @@ SOURCE_REPOSITORY="$WORK_ROOT/repository"
 GNUPGHOME="$WORK_ROOT/gnupg"
 ARCHIVE="$WORK_ROOT/ffmpeg-$VERSION.tar"
 mkdir -m 700 "$GNUPGHOME"
+GNUPGHOME="$GNUPGHOME" gpgconf --launch gpg-agent
 
 git -C "$WORK_ROOT" init -q repository
 git -C "$SOURCE_REPOSITORY" remote add origin "$REPOSITORY"

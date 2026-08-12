@@ -93,6 +93,7 @@
       "hevc_videotoolbox"
     ]
   },
+  "expectedEnabledExternalComponents": ["videotoolbox", "zlib"],
   "requiredCapabilities": [
     "thumbnail-jpeg",
     "thumbnail-png",
