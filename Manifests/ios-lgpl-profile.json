@@ -1,10 +1,16 @@
 {
   "schemaVersion": 1,
   "deploymentTarget": "18.0",
+  "sourceDateEpoch": 1781663615,
   "architectures": [
     { "sdk": "iphoneos", "arch": "arm64" },
     { "sdk": "iphonesimulator", "arch": "arm64" }
   ],
+  "toolchainPolicy": {
+    "minimumXcodeMajorVersion": 16,
+    "targetOS": "darwin",
+    "crossCompile": true
+  },
   "licensePolicy": {
     "expected": "LGPL-2.1-or-later",
     "forbiddenConfigureFlags": [
@@ -12,7 +18,15 @@
       "--enable-nonfree",
       "--enable-version3"
     ],
-    "externalLibraries": []
+    "externalLibraries": [],
+    "systemLibraries": ["z"],
+    "appleFrameworks": [
+      "CoreFoundation",
+      "CoreMedia",
+      "CoreVideo",
+      "QuartzCore",
+      "VideoToolbox"
+    ]
   },
   "deliveryPolicy": {
     "programs": false,
@@ -22,6 +36,64 @@
     "agentTools": false,
     "defaultPocketRootDependency": false
   },
+  "components": {
+    "libraries": [
+      "avcodec",
+      "avfilter",
+      "avformat",
+      "avutil",
+      "swresample",
+      "swscale"
+    ],
+    "decoders": ["aac", "h264", "hevc", "mjpeg", "png"],
+    "encoders": [
+      "aac",
+      "h264_videotoolbox",
+      "hevc_videotoolbox",
+      "mjpeg",
+      "png"
+    ],
+    "demuxers": ["image2", "mov"],
+    "muxers": ["image2", "mov"],
+    "parsers": ["aac", "h264", "hevc", "mjpeg", "png"],
+    "bitstreamFilters": [
+      "aac_adtstoasc",
+      "h264_mp4toannexb",
+      "hevc_mp4toannexb"
+    ],
+    "protocols": ["file", "pipe"],
+    "filters": ["aformat", "aresample", "format", "scale"],
+    "hardwareAccelerators": [
+      "h264_videotoolbox",
+      "hevc_videotoolbox"
+    ]
+  },
+  "expectedResolvedComponents": {
+    "decoders": ["aac", "h264", "hevc", "mjpeg", "png"],
+    "encoders": [
+      "aac",
+      "h264_videotoolbox",
+      "hevc_videotoolbox",
+      "mjpeg",
+      "png"
+    ],
+    "demuxers": ["image2", "mov"],
+    "muxers": ["image2", "mov"],
+    "parsers": ["aac", "ac3", "h264", "hevc", "mjpeg", "png"],
+    "bitstreamFilters": [
+      "aac_adtstoasc",
+      "h264_mp4toannexb",
+      "hevc_mp4toannexb",
+      "vp9_superframe"
+    ],
+    "protocols": ["file", "pipe"],
+    "filters": ["aformat", "aresample", "format", "scale"],
+    "hardwareAccelerators": [
+      "h264_videotoolbox",
+      "hevc_videotoolbox"
+    ]
+  },
+  "expectedEnabledExternalComponents": ["videotoolbox", "zlib"],
   "requiredCapabilities": [
     "thumbnail-jpeg",
     "thumbnail-png",

@@ -7,7 +7,7 @@ package and Alpine RootFS. Importing PocketRoot does not add FFmpeg, codecs,
 network protocols, or media binaries to an App. This repository is not yet a
 released binary dependency.
 
-## Current stage
+## Verified source
 
 The first delivery gate pins and verifies the upstream source from FFmpeg's
 canonical Git repository only:
@@ -38,14 +38,38 @@ public key into a temporary keyring, verifies its exact fingerprint, verifies
 the annotated tag signature and object graph, then checks a deterministic
 source archive before extracting it.
 
+## Deterministic iOS slices
+
+On macOS with Xcode 16 or newer, build both reviewed arm64 slices into a new
+absolute directory:
+
+```sh
+./Scripts/build-ios.sh /absolute/path/to/new/build-output
+```
+
+The public build entry point always fetches and verifies the signed source pin
+before compiling. It produces separate `iphoneos` and `iphonesimulator`
+installation trees plus the exact configure arguments, resolved component
+headers, Xcode version, SDK build versions, and source/profile manifests used
+for the build. It also records a normalized argument set for cross-machine
+comparison. Ambient compiler, linker, include, package-discovery, and deployment
+flags are cleared; `DEVELOPER_DIR` may select Xcode, and
+`POCKETROOT_FFMPEG_BUILD_JOBS` may only control parallelism.
+
+The profile is fail-closed: configure starts from `--disable-everything` and
+`--disable-autodetect`, enables only reviewed codecs, containers, filters,
+local `file`/`pipe` protocols, system zlib, and Apple VideoToolbox, and then
+audits the complete resolved component set. Network, command-line programs,
+avdevice, GPL, version-3-only, nonfree, shared libraries, and external codec
+libraries remain disabled.
+
 ## Delivery boundary
 
-The planned first binary profile is LGPL-only, local-file/pipe-only, arm64 for
+The first binary profile is LGPL-only, local-file/pipe-only, arm64 for
 iPhone/iPad and Apple Silicon Simulator, with VideoToolbox enabled and no LAME,
-GPL, nonfree, network, CLI, or guest/iSH offload. The profile is recorded now
-for review; no XCFramework is published until the configuration, license
-materials, source offer, SBOM, binary scan, reproducibility, and iPhone tests
-all pass.
+GPL, nonfree, network, CLI, or guest/iSH offload. Deterministic slice builds are
+now available; no XCFramework is published until the license materials, source
+offer, SBOM, binary scan, reproducibility, and iPhone tests all pass.
 
 The MIT license in this repository covers PocketRoot-authored scripts and
 wrappers. FFmpeg remains under its upstream licenses; fetching source does not

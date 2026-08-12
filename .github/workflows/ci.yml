@@ -20,3 +20,25 @@ jobs:
         run: ./Tests/SourcePinTests.sh
       - name: Verify signed FFmpeg source pin
         run: ./Scripts/verify-source-pin.sh
+
+  ios-slices:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install source signature verifier
+        run: |
+          brew list gnupg >/dev/null 2>&1 || brew install gnupg
+          echo "$(brew --prefix gnupg)/bin" >> "$GITHUB_PATH"
+      - name: Build audited iPhone and Simulator slices
+        run: ./Scripts/build-ios.sh "$RUNNER_TEMP/pocketroot-ffmpeg-ios"
+      - name: Verify slice outputs
+        run: |
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphoneos/lib/libavcodec.a"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphonesimulator/lib/libavcodec.a"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/metadata/iphoneos-configure-arguments.txt"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/metadata/iphoneos-configure-arguments.normalized.txt"
+          test ! -d "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphoneos/lib/pkgconfig"
+          test ! -d "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphonesimulator/lib/pkgconfig"
