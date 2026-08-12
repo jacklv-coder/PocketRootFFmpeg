@@ -57,11 +57,7 @@ def configure_arguments(args: argparse.Namespace, profile: dict) -> list[str]:
         f"--ranlib={validate_path(args.ranlib, 'Archive indexer')}",
         f"--strip={validate_path(args.strip, 'Strip tool')}",
         f"--sysroot={sdk_path}",
-        (
-            f"--extra-cflags=-target {target} -isysroot {sdk_path} "
-            f"-ffile-prefix-map={validate_path(args.source_root, 'Source root')}=/FFmpeg "
-            f"-fdebug-prefix-map={validate_path(args.source_root, 'Source root')}=/FFmpeg"
-        ),
+        f"--extra-cflags=-target {target} -isysroot {sdk_path}",
         f"--extra-ldflags=-target {target} -isysroot {sdk_path}",
         "--enable-static",
         "--disable-shared",
@@ -112,7 +108,6 @@ def main() -> int:
     parser.add_argument("--sdk", required=True)
     parser.add_argument("--sdk-path", required=True)
     parser.add_argument("--prefix", required=True)
-    parser.add_argument("--source-root", required=True)
     parser.add_argument("--cc", required=True)
     parser.add_argument("--ar", required=True)
     parser.add_argument("--ranlib", required=True)

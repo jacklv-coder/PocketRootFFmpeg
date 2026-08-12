@@ -49,7 +49,6 @@ class IOSBuildProfileTests(unittest.TestCase):
         args.sdk = sdk
         args.sdk_path = "/Xcode/SDK"
         args.prefix = "/output"
-        args.source_root = "/source"
         args.cc = "/Xcode/clang"
         args.ar = "/Xcode/ar"
         args.ranlib = "/Xcode/ranlib"
@@ -69,6 +68,7 @@ class IOSBuildProfileTests(unittest.TestCase):
         self.assertIn('INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"', source)
         self.assertIn('make install DESTDIR="$INSTALL_ROOT"', source)
         self.assertNotIn('--prefix "$INSTALL_DIR"', source)
+        self.assertIn('export CFLAGS="-ffile-prefix-map=$SOURCE_DIR=/FFmpeg', source)
 
     def test_rendered_profile_is_static_local_only_and_lgpl_safe(self):
         arguments = self.render("iphoneos")
@@ -192,7 +192,6 @@ class IOSBuildProfileTests(unittest.TestCase):
             sdk = "iphoneos"
             sdk_path = "/safe\n--enable-gpl"
             prefix = "/output"
-            source_root = "/source"
             cc = "/Xcode/clang"
             ar = "/Xcode/ar"
             ranlib = "/Xcode/ranlib"
