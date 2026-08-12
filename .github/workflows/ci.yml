@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +23,10 @@ jobs:
         run: ./Scripts/verify-source-pin.sh
 
   ios-slices:
+    # Pull requests already validate the exact tree contents destined for main.
+    # Avoid a second identical five-minute build on the subsequent main push;
+    # retain a manual entry point for an explicit rebuild when needed.
+    if: github.event_name != 'push'
     runs-on: macos-15
     timeout-minutes: 30
     steps:

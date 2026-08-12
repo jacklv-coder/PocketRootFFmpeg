@@ -1,0 +1,94 @@
+name: Binary release
+
+run-name: Release ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated vMAJOR.MINOR.PATCH tag on the reviewed main commit
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pocketroot-ffmpeg-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify annotated release tag and physical-iPhone evidence
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git cat-file -t "refs/tags/$RELEASE_TAG")" = tag
+          release_commit="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          test "$release_commit" = "$GITHUB_SHA"
+          test "$release_commit" = "$(git rev-parse refs/remotes/origin/main)"
+          ./Scripts/verify-release-readiness.py \
+            --tag "$RELEASE_TAG" \
+            --commit "$release_commit" \
+            --require-passed
+          tested_commit="$(python3 -c \
+            'import json; print(json.load(open("Release/iPhoneIntegration.json"))["testedCommit"])')"
+          git merge-base --is-ancestor "$tested_commit" "$release_commit"
+          unexpected_changes="$(
+            git diff --name-only "$tested_commit" "$release_commit" -- \
+              ':!Release/iPhoneIntegration.json'
+          )"
+          test -z "$unexpected_changes"
+          echo "commit=$release_commit" >> "$GITHUB_OUTPUT"
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Install source signature verifier
+        run: |
+          brew list gnupg >/dev/null 2>&1 || brew install gnupg
+          echo "$(brew --prefix gnupg)/bin" >> "$GITHUB_PATH"
+      - name: Build two independent audited deliveries
+        run: |
+          ./Scripts/build-ios.sh "$RUNNER_TEMP/build-a"
+          ./Scripts/build-ios.sh "$RUNNER_TEMP/build-b"
+          ./Scripts/package-xcframework.sh "$RUNNER_TEMP/build-a" "$RUNNER_TEMP/delivery-a"
+          ./Scripts/package-xcframework.sh "$RUNNER_TEMP/build-b" "$RUNNER_TEMP/delivery-b"
+          ./Scripts/verify-reproducibility.sh "$RUNNER_TEMP/delivery-a" "$RUNNER_TEMP/delivery-b"
+          ./Tests/verify-xcframework-link.sh "$RUNNER_TEMP/delivery-a"
+      - name: Create and compare deterministic release archives
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          asset="PocketRootFFmpeg-$RELEASE_VERSION.zip"
+          ./Scripts/package-release-archive.py \
+            "$RUNNER_TEMP/delivery-a" "$RUNNER_TEMP/$asset" --tag "$RELEASE_TAG" \
+            > "$RUNNER_TEMP/$asset.sha256"
+          ./Scripts/package-release-archive.py \
+            "$RUNNER_TEMP/delivery-b" "$RUNNER_TEMP/repeat-$asset" --tag "$RELEASE_TAG" \
+            > "$RUNNER_TEMP/repeat-$asset.sha256"
+          cmp "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/repeat-$asset"
+          test "$(cut -d ' ' -f 1 "$RUNNER_TEMP/$asset.sha256")" = \
+            "$(cut -d ' ' -f 1 "$RUNNER_TEMP/repeat-$asset.sha256")"
+      - name: Publish new GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          ! gh release view "$RELEASE_TAG" >/dev/null 2>&1
+          asset="PocketRootFFmpeg-$RELEASE_VERSION.zip"
+          gh release create "$RELEASE_TAG" \
+            "$RUNNER_TEMP/$asset" \
+            "$RUNNER_TEMP/$asset.sha256" \
+            --verify-tag \
+            --title "PocketRootFFmpeg $RELEASE_TAG" \
+            --notes-file "Release/$RELEASE_TAG.md"
