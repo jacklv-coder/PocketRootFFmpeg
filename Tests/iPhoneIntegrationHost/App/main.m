@@ -22,6 +22,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *checks;
 @property(nonatomic, copy) NSString *deviceModel;
 @property(nonatomic) BOOL hasStarted;
+@property(nonatomic) BOOL cancellationInFlight;
 @end
 
 @implementation PRIntegrationViewController
@@ -183,14 +184,22 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
         self.evidenceView.text = [self evidenceJSON];
         NSLog(@"[PocketRootFFmpegIntegration] evidence=%@", self.evidenceView.text);
         self.evidenceCopyButton.enabled = YES;
-        self.runButton.enabled = YES;
+        self.runButton.enabled = !self.cancellationInFlight;
     });
 }
 
 - (void)cancelWriterAsync:(AVAssetWriter *)writer outputURL:(NSURL *)url {
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        self.cancellationInFlight = YES;
+        self.runButton.enabled = NO;
+    });
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         [writer cancelWriting];
         [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.cancellationInFlight = NO;
+            self.runButton.enabled = YES;
+        });
     });
 }
 
