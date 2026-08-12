@@ -42,3 +42,6 @@ but its evidence remains `pending`. Only a hardware identifier matching
 App and review its candidate commit, delivery-manifest checksum, device, iOS,
 Xcode, timestamp, and five checks before updating
 `Release/iPhoneIntegration.json`.
+
+The reviewed Simulator slice is arm64-only, so this host intentionally does not
+build for Intel/x86_64 Simulator destinations.

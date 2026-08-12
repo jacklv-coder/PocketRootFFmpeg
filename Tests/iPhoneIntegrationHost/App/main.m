@@ -13,13 +13,14 @@ static NSString *const PRCheckTimeout = @"timeout";
 static NSString *const PRCheckOutputLimit = @"outputLimit";
 
 @interface PRIntegrationViewController : UIViewController
-@property(nonatomic) UIStackView *resultsStack;
-@property(nonatomic) UILabel *summaryLabel;
-@property(nonatomic) UITextView *evidenceView;
-@property(nonatomic) UIButton *runButton;
-@property(nonatomic) UIButton *copyButton;
-@property(nonatomic) NSMutableDictionary<NSString *, NSNumber *> *checks;
-@property(nonatomic) NSString *deviceModel;
+@property(nonatomic, strong) UIStackView *resultsStack;
+@property(nonatomic, strong) UILabel *summaryLabel;
+@property(nonatomic, strong) UITextView *evidenceView;
+@property(nonatomic, strong) UIButton *runButton;
+@property(nonatomic, strong) UIButton *evidenceCopyButton;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *checks;
+@property(nonatomic, copy) NSString *deviceModel;
+@property(nonatomic) BOOL hasStarted;
 @end
 
 @implementation PRIntegrationViewController
@@ -56,13 +57,13 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
     self.runButton.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     [self.runButton addTarget:self action:@selector(runAllChecks) forControlEvents:UIControlEventTouchUpInside];
 
-    self.copyButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    [self.copyButton setTitle:@"Copy Evidence JSON" forState:UIControlStateNormal];
-    [self.copyButton addTarget:self action:@selector(copyEvidence) forControlEvents:UIControlEventTouchUpInside];
-    self.copyButton.enabled = NO;
+    self.evidenceCopyButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.evidenceCopyButton setTitle:@"Copy Evidence JSON" forState:UIControlStateNormal];
+    [self.evidenceCopyButton addTarget:self action:@selector(copyEvidence) forControlEvents:UIControlEventTouchUpInside];
+    self.evidenceCopyButton.enabled = NO;
 
     UIStackView *buttons = [[UIStackView alloc] initWithArrangedSubviews:@[
-        self.runButton, self.copyButton
+        self.runButton, self.evidenceCopyButton
     ]];
     buttons.axis = UILayoutConstraintAxisHorizontal;
     buttons.distribution = UIStackViewDistributionFillEqually;
@@ -83,6 +84,14 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
         [self.evidenceView.heightAnchor constraintGreaterThanOrEqualToConstant:220],
     ]];
     [self renderResultsWithRunningCheck:nil detail:nil];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (!self.hasStarted) {
+        self.hasStarted = YES;
+        [self runAllChecks];
+    }
 }
 
 - (NSString *)hardwareModel {
@@ -135,7 +144,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
 
 - (void)runAllChecks {
     self.runButton.enabled = NO;
-    self.copyButton.enabled = NO;
+    self.evidenceCopyButton.enabled = NO;
     for (NSString *name in self.orderedChecks) {
         self.checks[name] = @NO;
     }
@@ -169,7 +178,8 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
     dispatch_async(dispatch_get_main_queue(), ^{
         [self renderResultsWithRunningCheck:nil detail:detail];
         self.evidenceView.text = [self evidenceJSON];
-        self.copyButton.enabled = YES;
+        NSLog(@"[PocketRootFFmpegIntegration] evidence=%@", self.evidenceView.text);
+        self.evidenceCopyButton.enabled = YES;
         self.runButton.enabled = YES;
     });
 }
@@ -332,7 +342,7 @@ static NSString *const PRCheckOutputLimit = @"outputLimit";
 @end
 
 @interface PRAppDelegate : UIResponder <UIApplicationDelegate>
-@property(nonatomic) UIWindow *window;
+@property(nonatomic, strong) UIWindow *window;
 @end
 
 @implementation PRAppDelegate

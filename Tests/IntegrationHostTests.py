@@ -37,6 +37,7 @@ class IntegrationHostTests(unittest.TestCase):
         self.assertIn("status --porcelain --untracked-files=no", script)
         self.assertIn("POCKETROOT_TESTED_COMMIT", script)
         self.assertIn("POCKETROOT_DELIVERY_MANIFEST_SHA256", script)
+        self.assertIn("POCKETROOT_XCODE_VERSION", script)
         self.assertIn("Compliance/SHA256SUMS", script)
 
 

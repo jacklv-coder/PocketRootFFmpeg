@@ -8,7 +8,7 @@ usage() {
     echo "Usage: $0 /absolute/audited/delivery-directory" >&2
 }
 
-for command in ditto git shasum; do
+for command in ditto git shasum xcodebuild; do
     command -v "$command" >/dev/null 2>&1 || {
         echo "Required command is unavailable: $command" >&2
         exit 2
@@ -53,12 +53,14 @@ mkdir -p "$VENDOR_DIR"
 ditto "$XCFRAMEWORK" "$VENDORED_XCFRAMEWORK"
 
 TESTED_COMMIT="$(git -C "$ROOT_DIR" rev-parse HEAD)"
+XCODE_VERSION="$(xcodebuild -version | awk 'NR == 1 { print $2 }')"
 DELIVERY_SHA256="$(
     shasum -a 256 "$DELIVERY_DIR/Compliance/SHA256SUMS" | awk '{print $1}'
 )"
 {
     printf 'POCKETROOT_TESTED_COMMIT = %s\n' "$TESTED_COMMIT"
     printf 'POCKETROOT_DELIVERY_MANIFEST_SHA256 = %s\n' "$DELIVERY_SHA256"
+    printf 'POCKETROOT_XCODE_VERSION = %s\n' "$XCODE_VERSION"
     printf 'DEVELOPMENT_TEAM = %s\n' "${POCKETROOT_DEVELOPMENT_TEAM:-}"
 } > "$HOST_DIR/Local.xcconfig"
 

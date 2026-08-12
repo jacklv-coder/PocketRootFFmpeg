@@ -146,6 +146,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A2000000000000000000000D /* Local.xcconfig */;
 			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -164,6 +166,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A2000000000000000000000D /* Local.xcconfig */;
 			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

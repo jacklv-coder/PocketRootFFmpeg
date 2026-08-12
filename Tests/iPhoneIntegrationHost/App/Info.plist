@@ -33,6 +33,6 @@
     <key>PRDeliveryManifestSHA256</key>
     <string>$(POCKETROOT_DELIVERY_MANIFEST_SHA256)</string>
     <key>PRXcodeVersion</key>
-    <string>$(XCODE_VERSION_ACTUAL)</string>
+    <string>$(POCKETROOT_XCODE_VERSION)</string>
 </dict>
 </plist>
