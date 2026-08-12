@@ -13,6 +13,12 @@ sha256_file() {
 
 python3 -m json.tool "$ROOT_DIR/Manifests/ffmpeg-source.json" >/dev/null
 python3 -m json.tool "$ROOT_DIR/Manifests/ios-lgpl-profile.json" >/dev/null
+python3 "$ROOT_DIR/Tests/IOSBuildProfileTests.py"
+bash -n "$ROOT_DIR/Scripts/build-ios.sh"
+for variable in CFLAGS CPPFLAGS LDFLAGS PKG_CONFIG_PATH SDKROOT; do
+    grep -Eq "^[[:space:]]*$variable([[:space:]]|$)" \
+        "$ROOT_DIR/Scripts/build-ios.sh"
+done
 
 python3 - "$ROOT_DIR/Manifests/ffmpeg-source.json" <<'PY'
 import json
