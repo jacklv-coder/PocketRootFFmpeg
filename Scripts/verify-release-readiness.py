@@ -49,6 +49,10 @@ def validate(tag: str, commit: Optional[str], require_passed: bool) -> dict:
     for key in ("deviceModel", "osVersion", "xcodeVersion"):
         if not isinstance(document.get(key), str) or not document[key].strip():
             raise ValueError(f"missing physical iPhone evidence field: {key}")
+    if re.fullmatch(r"iPhone[0-9]+,[0-9]+", document["deviceModel"]) is None:
+        raise ValueError(
+            "deviceModel must be a physical iPhone hardware identifier such as iPhone18,1"
+        )
     tested_at = document.get("testedAt")
     if not isinstance(tested_at, str) or not tested_at.endswith("Z"):
         raise ValueError("testedAt must be an ISO-8601 UTC timestamp")

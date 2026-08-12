@@ -78,7 +78,7 @@ class ReleaseTests(unittest.TestCase):
                 "status": "passed",
                 "testedCommit": "1" * 40,
                 "testedAt": "2026-08-12T08:00:00Z",
-                "deviceModel": "iPhone",
+                "deviceModel": "iPhone18,1",
                 "osVersion": "26.0",
                 "xcodeVersion": "26.5",
                 "checks": {name: True for name in READINESS.REQUIRED_CHECKS},
@@ -108,11 +108,37 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "must be booleans"):
                     READINESS.validate("v0.1.0", None, require_passed=False)
 
+    def test_simulator_evidence_is_not_releasable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            release = root / "Release"
+            release.mkdir()
+            (release / "v0.1.0.md").write_text("Release notes\n", encoding="utf-8")
+            evidence = {
+                "schemaVersion": 1,
+                "releaseTag": "v0.1.0",
+                "status": "passed",
+                "testedCommit": "1" * 40,
+                "testedAt": "2026-08-12T08:00:00Z",
+                "deviceModel": "arm64",
+                "osVersion": "26.0",
+                "xcodeVersion": "26.5",
+                "checks": {name: True for name in READINESS.REQUIRED_CHECKS},
+            }
+            (release / "iPhoneIntegration.json").write_text(
+                json.dumps(evidence), encoding="utf-8"
+            )
+            with mock.patch.object(READINESS, "ROOT", root):
+                with self.assertRaisesRegex(ValueError, "hardware identifier"):
+                    READINESS.validate("v0.1.0", "2" * 40, require_passed=True)
+
     def test_release_workflow_preserves_fail_closed_gates(self):
         release = (ROOT / ".github" / "workflows" / "release.yml").read_text()
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
         for value in (
             "workflow_dispatch:",
+            'test "$GITHUB_REF" = refs/heads/main',
+            "refs/remotes/origin/main",
             "git cat-file -t",
             "--require-passed",
             "git merge-base --is-ancestor",
