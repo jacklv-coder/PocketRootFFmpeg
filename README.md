@@ -61,7 +61,18 @@ The profile is fail-closed: configure starts from `--disable-everything` and
 local `file`/`pipe` protocols, system zlib, and Apple VideoToolbox, and then
 audits the complete resolved component set. Network, command-line programs,
 avdevice, GPL, version-3-only, nonfree, shared libraries, and external codec
-libraries remain disabled.
+libraries remain disabled. The PocketRoot backend does not replace FFmpeg's
+process-global log callback; its own API returns only a bounded operation
+diagnostic without file paths or media metadata.
+
+The descriptor backend currently exposes opt-in JPEG/PNG thumbnail extraction.
+It uses bounded format probing, stream and index limits, skips FFmpeg's deep
+stream-info probe, and applies a reviewed downstream allocation guard before
+demuxers allocate encoded packets. It also rejects oversized media dimensions
+and encoded packets after demuxing as defense in depth.
+Cancellation and timeout are cooperative: demuxer I/O and operation boundaries
+stop promptly, but an FFmpeg codec call already in progress cannot be preempted
+inside the host process.
 
 ## XCFramework and compliance delivery
 
@@ -75,7 +86,7 @@ Package a completed build into an opt-in static XCFramework with its evidence:
 
 The delivery includes separate arm64 iOS and Simulator variants, public FFmpeg
 headers, the corresponding verified source archive, LGPL license texts, an
-empty downstream patch, exact build metadata, SPDX 2.3 SBOM, binary audit, and
+reviewed downstream patch, exact build metadata, SPDX 2.3 SBOM, binary audit, and
 SHA-256 manifest. `verify-reproducibility.sh` compares the complete manifest of
 two independently produced deliveries.
 

@@ -41,24 +41,30 @@ with open(sys.argv[1], encoding="utf-8") as handle:
     profile = json.load(handle)
 print(profile["toolchainPolicy"]["minimumXcodeMajorVersion"])
 print(profile["sourceDateEpoch"])
+print(profile["deploymentTarget"])
 PY
 )"
 PROFILE_VALUES=()
 while IFS= read -r value; do
     PROFILE_VALUES+=("$value")
 done <<< "$PROFILE_VALUES_TEXT"
-[[ "${#PROFILE_VALUES[@]}" -eq 2 ]] || {
+[[ "${#PROFILE_VALUES[@]}" -eq 3 ]] || {
     echo "The iOS LGPL profile is incomplete." >&2
     exit 2
 }
 MINIMUM_XCODE_MAJOR="${PROFILE_VALUES[0]}"
 PROFILE_SOURCE_DATE_EPOCH="${PROFILE_VALUES[1]}"
+DEPLOYMENT_TARGET="${PROFILE_VALUES[2]}"
 [[ "$MINIMUM_XCODE_MAJOR" =~ ^[1-9][0-9]*$ ]] || {
     echo "The profile minimum Xcode major version is invalid." >&2
     exit 2
 }
 [[ "$PROFILE_SOURCE_DATE_EPOCH" =~ ^[1-9][0-9]*$ ]] || {
     echo "The profile source date epoch is invalid." >&2
+    exit 2
+}
+[[ "$DEPLOYMENT_TARGET" =~ ^[0-9]+\.[0-9]+$ ]] || {
+    echo "The profile deployment target is invalid." >&2
     exit 2
 }
 
@@ -135,6 +141,10 @@ for variable in "${SANITIZED_BUILD_VARIABLES[@]}"; do
 done
 
 "$ROOT_DIR/Scripts/fetch-source.sh" "$SOURCE_DIR" "$SOURCE_ARCHIVE"
+git -C "$SOURCE_DIR" apply --check \
+    "$ROOT_DIR/Patches/ffmpeg-limit-packet-allocation.patch"
+git -C "$SOURCE_DIR" apply \
+    "$ROOT_DIR/Patches/ffmpeg-limit-packet-allocation.patch"
 mkdir -p "$STAGING_DIR/slices" "$STAGING_DIR/metadata" "$STAGING_DIR/source"
 
 for SDK in iphoneos iphonesimulator; do
@@ -179,6 +189,26 @@ for SDK in iphoneos iphonesimulator; do
 
     mv "$INSTALL_ROOT$INSTALL_PREFIX" "$INSTALL_DIR"
     rm -rf "$INSTALL_DIR/lib/pkgconfig"
+    BACKEND_OBJECT="$BUILD_DIR/PocketRootFFmpegBackend.o"
+    TARGET_SUFFIX=""
+    if [[ "$SDK" == "iphonesimulator" ]]; then
+        TARGET_SUFFIX="-simulator"
+    fi
+    "$(xcrun --sdk "$SDK" --find clang)" \
+        -target "arm64-apple-ios${DEPLOYMENT_TARGET}${TARGET_SUFFIX}" \
+        -isysroot "$SDK_PATH" \
+        -std=c11 -Os -fPIC -fvisibility=hidden -Wall -Wextra -Werror \
+        -ffile-prefix-map="$ROOT_DIR=/PocketRootFFmpeg" \
+        -fdebug-prefix-map="$ROOT_DIR=/PocketRootFFmpeg" \
+        -I "$INSTALL_DIR/include" \
+        -I "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include" \
+        -c "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/PocketRootFFmpegBackend.c" \
+        -o "$BACKEND_OBJECT"
+    "$(xcrun --sdk "$SDK" --find ar)" rcs \
+        "$INSTALL_DIR/lib/libPocketRootFFmpegBackend.a" "$BACKEND_OBJECT"
+    cp "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include/PocketRootFFmpegBackend.h" \
+        "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include/module.modulemap" \
+        "$INSTALL_DIR/include/"
     cp "$ARGUMENTS_FILE" \
         "$STAGING_DIR/metadata/$SDK-configure-arguments.txt"
     "$ROOT_DIR/Scripts/render-ios-config.py" \
@@ -205,7 +235,16 @@ gzip -n -9 < "$SOURCE_ARCHIVE" > "$STAGING_DIR/source/ffmpeg-source.tar.gz"
 cp "$SOURCE_DIR/LICENSE.md" "$STAGING_DIR/source/FFmpeg-LICENSE.md"
 cp "$SOURCE_DIR/COPYING.LGPLv2.1" "$STAGING_DIR/source/"
 cp "$SOURCE_DIR/COPYING.LGPLv3" "$STAGING_DIR/source/"
-: > "$STAGING_DIR/source/changes.diff"
+cp "$ROOT_DIR/Patches/ffmpeg-limit-packet-allocation.patch" \
+    "$STAGING_DIR/source/changes.diff"
+mkdir -p "$STAGING_DIR/source/pocketroot-backend/include"
+cp "$ROOT_DIR/LICENSE" "$STAGING_DIR/source/pocketroot-backend/LICENSE"
+cp "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/PocketRootFFmpegBackend.c" \
+    "$STAGING_DIR/source/pocketroot-backend/"
+cp "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include/PocketRootFFmpegBackend.h" \
+    "$STAGING_DIR/source/pocketroot-backend/include/"
+cp "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include/module.modulemap" \
+    "$STAGING_DIR/source/pocketroot-backend/include/"
 
 mv "$STAGING_DIR" "$OUTPUT_DIR"
 echo "Built reviewed FFmpeg iOS slices: $OUTPUT_DIR"

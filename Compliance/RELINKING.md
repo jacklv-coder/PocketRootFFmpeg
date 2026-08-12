@@ -4,6 +4,8 @@
 arm64 iOS devices and arm64 iOS Simulator. The corresponding source archive,
 license texts, downstream patch, source pin, build profile, configure arguments,
 Xcode version, and SDK versions are shipped in this delivery.
+The MIT-licensed PocketRoot descriptor backend source is also included under
+`Source/pocketroot-backend/`.
 
 To rebuild the FFmpeg slices with a compatible Xcode installation:
 

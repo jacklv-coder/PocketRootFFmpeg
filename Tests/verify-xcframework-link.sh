@@ -14,7 +14,13 @@ trap cleanup EXIT
 
 printf '%s\n' \
     '#include <libavutil/avutil.h>' \
-    'int main(void) { return av_version_info() == 0; }' \
+    '#include <PocketRootFFmpegBackend.h>' \
+    'int main(void) {' \
+    '  PRFFmpegCancellation *token = prffmpeg_cancellation_create();' \
+    '  prffmpeg_cancellation_cancel(token);' \
+    '  prffmpeg_cancellation_destroy(token);' \
+    '  return av_version_info() == 0;' \
+    '}' \
     > "$WORK_ROOT/main.c"
 
 for SDK in iphoneos iphonesimulator; do
@@ -40,5 +46,25 @@ for SDK in iphoneos iphonesimulator; do
         -framework VideoToolbox \
         -o "$WORK_ROOT/$SDK-smoke"
 done
+
+printf '%s\n' \
+    '@import PocketRootFFmpegBackend;' \
+    'int main(void) { return prffmpeg_cancellation_create() == 0; }' \
+    > "$WORK_ROOT/module-consumer.m"
+xcrun --sdk iphonesimulator clang \
+    -target arm64-apple-ios18.0-simulator \
+    -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+    -fmodules \
+    -fmodule-map-file="$DELIVERY_DIR/PocketRootFFmpeg.xcframework/ios-arm64-simulator/Headers/module.modulemap" \
+    "$WORK_ROOT/module-consumer.m" \
+    -I "$DELIVERY_DIR/PocketRootFFmpeg.xcframework/ios-arm64-simulator/Headers" \
+    "$DELIVERY_DIR/PocketRootFFmpeg.xcframework/ios-arm64-simulator/"*.a \
+    -lz \
+    -framework CoreFoundation \
+    -framework CoreMedia \
+    -framework CoreVideo \
+    -framework QuartzCore \
+    -framework VideoToolbox \
+    -o "$WORK_ROOT/module-smoke"
 
 echo "XCFramework device and Simulator link smoke tests passed."

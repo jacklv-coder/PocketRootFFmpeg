@@ -41,7 +41,7 @@ trap cleanup EXIT
 STAGING_DIR="$WORK_ROOT/delivery"
 mkdir -p "$STAGING_DIR/Compliance" "$STAGING_DIR/Metadata" "$STAGING_DIR/Source"
 
-LIBRARIES=(avcodec avfilter avformat avutil swresample swscale)
+LIBRARIES=(PocketRootFFmpegBackend avcodec avfilter avformat avutil swresample swscale)
 for SDK in iphoneos iphonesimulator; do
     SLICE_DIR="$BUILD_OUTPUT/slices/$SDK"
     [[ -d "$SLICE_DIR/include" ]] || {
@@ -91,6 +91,7 @@ cp "$ROOT_DIR/Compliance/RELINKING.md" "$STAGING_DIR/Compliance/"
     --source-manifest "$BUILD_OUTPUT/metadata/ffmpeg-source.json" \
     --profile "$BUILD_OUTPUT/metadata/ios-lgpl-profile.json" \
     --source-archive "$BUILD_OUTPUT/source/ffmpeg-source.tar.gz" \
+    --backend-source "$BUILD_OUTPUT/source/pocketroot-backend/PocketRootFFmpegBackend.c" \
     --iphoneos-library "$WORK_ROOT/libPocketRootFFmpeg-iphoneos.a" \
     --simulator-library "$WORK_ROOT/libPocketRootFFmpeg-iphonesimulator.a" \
     --output "$STAGING_DIR/Compliance/sbom.spdx.json"

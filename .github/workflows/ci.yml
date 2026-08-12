@@ -51,8 +51,12 @@ jobs:
         run: ./Tests/verify-xcframework-link.sh "$RUNNER_TEMP/pocketroot-ffmpeg-delivery"
       - name: Verify slice outputs
         run: |
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphoneos/lib/libPocketRootFFmpegBackend.a"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphonesimulator/lib/libPocketRootFFmpegBackend.a"
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphoneos/lib/libavcodec.a"
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphonesimulator/lib/libavcodec.a"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphoneos/include/PocketRootFFmpegBackend.h"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphonesimulator/include/module.modulemap"
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/metadata/iphoneos-configure-arguments.txt"
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-ios/metadata/iphoneos-configure-arguments.normalized.txt"
           test ! -d "$RUNNER_TEMP/pocketroot-ffmpeg-ios/slices/iphoneos/lib/pkgconfig"
@@ -62,3 +66,6 @@ jobs:
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-delivery/Compliance/binary-audit.json"
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-delivery/Compliance/SHA256SUMS"
           test -f "$RUNNER_TEMP/pocketroot-ffmpeg-delivery/Source/ffmpeg-source.tar.gz"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-delivery/Source/pocketroot-backend/PocketRootFFmpegBackend.c"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-delivery/Source/pocketroot-backend/include/PocketRootFFmpegBackend.h"
+          test -f "$RUNNER_TEMP/pocketroot-ffmpeg-delivery/Source/pocketroot-backend/LICENSE"
