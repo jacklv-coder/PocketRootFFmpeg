@@ -149,6 +149,10 @@ mkdir -p "$STAGING_DIR/slices" "$STAGING_DIR/metadata" "$STAGING_DIR/source"
 
 for SDK in iphoneos iphonesimulator; do
     SDK_PATH="$(xcrun --sdk "$SDK" --show-sdk-path)"
+    CC_PATH="$(xcrun --sdk "$SDK" --find clang)"
+    AR_PATH="$(xcrun --sdk "$SDK" --find ar)"
+    RANLIB_PATH="$(xcrun --sdk "$SDK" --find ranlib)"
+    STRIP_PATH="$(xcrun --sdk "$SDK" --find strip)"
     BUILD_DIR="$WORK_ROOT/build/$SDK"
     INSTALL_DIR="$STAGING_DIR/slices/$SDK"
     INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"
@@ -160,10 +164,10 @@ for SDK in iphoneos iphonesimulator; do
         --sdk "$SDK" \
         --sdk-path "$SDK_PATH" \
         --prefix "$INSTALL_PREFIX" \
-        --cc "$(xcrun --sdk "$SDK" --find clang)" \
-        --ar "$(xcrun --sdk "$SDK" --find ar)" \
-        --ranlib "$(xcrun --sdk "$SDK" --find ranlib)" \
-        --strip "$(xcrun --sdk "$SDK" --find strip)" \
+        --cc "$CC_PATH" \
+        --ar "$AR_PATH" \
+        --ranlib "$RANLIB_PATH" \
+        --strip "$STRIP_PATH" \
         > "$ARGUMENTS_FILE"
     CONFIGURE_ARGUMENTS=()
     while IFS= read -r argument; do
@@ -183,6 +187,16 @@ for SDK in iphoneos iphonesimulator; do
         "$SOURCE_DIR/configure" "${CONFIGURE_ARGUMENTS[@]}"
         "$ROOT_DIR/Scripts/audit-ios-config.py" \
             config.h config_components.h "$SOURCE_DIR/configure"
+        # FFmpeg exposes FFMPEG_CONFIGURATION from config.h at runtime. Replace
+        # installation-specific Xcode paths before compiling so equivalent
+        # Xcode installations produce identical libraries and disclosures.
+        "$ROOT_DIR/Scripts/canonicalize-build-paths.py" \
+            config.h config.h \
+            --replace "$SDK_PATH" /SDKROOT \
+            --replace "$CC_PATH" /TOOLCHAIN/clang \
+            --replace "$AR_PATH" /TOOLCHAIN/ar \
+            --replace "$RANLIB_PATH" /TOOLCHAIN/ranlib \
+            --replace "$STRIP_PATH" /TOOLCHAIN/strip
         make -j"$BUILD_JOBS"
         make install DESTDIR="$INSTALL_ROOT"
     )
@@ -194,7 +208,7 @@ for SDK in iphoneos iphonesimulator; do
     if [[ "$SDK" == "iphonesimulator" ]]; then
         TARGET_SUFFIX="-simulator"
     fi
-    "$(xcrun --sdk "$SDK" --find clang)" \
+    "$CC_PATH" \
         -target "arm64-apple-ios${DEPLOYMENT_TARGET}${TARGET_SUFFIX}" \
         -isysroot "$SDK_PATH" \
         -std=c11 -Os -fPIC -fvisibility=hidden -Wall -Wextra -Werror \
@@ -204,13 +218,19 @@ for SDK in iphoneos iphonesimulator; do
         -I "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include" \
         -c "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/PocketRootFFmpegBackend.c" \
         -o "$BACKEND_OBJECT"
-    "$(xcrun --sdk "$SDK" --find ar)" rcs \
+    "$AR_PATH" rcs \
         "$INSTALL_DIR/lib/libPocketRootFFmpegBackend.a" "$BACKEND_OBJECT"
     cp "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include/PocketRootFFmpegBackend.h" \
         "$ROOT_DIR/Sources/CPocketRootFFmpegBackend/include/module.modulemap" \
         "$INSTALL_DIR/include/"
-    cp "$ARGUMENTS_FILE" \
-        "$STAGING_DIR/metadata/$SDK-configure-arguments.txt"
+    "$ROOT_DIR/Scripts/canonicalize-build-paths.py" \
+        "$ARGUMENTS_FILE" \
+        "$STAGING_DIR/metadata/$SDK-configure-arguments.txt" \
+        --replace "$SDK_PATH" /SDKROOT \
+        --replace "$CC_PATH" /TOOLCHAIN/clang \
+        --replace "$AR_PATH" /TOOLCHAIN/ar \
+        --replace "$RANLIB_PATH" /TOOLCHAIN/ranlib \
+        --replace "$STRIP_PATH" /TOOLCHAIN/strip
     "$ROOT_DIR/Scripts/render-ios-config.py" \
         --sdk "$SDK" \
         --sdk-path /SDKROOT \

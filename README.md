@@ -10,7 +10,8 @@ released binary dependency; the first candidate is `v0.1.0`.
 ## Verified source
 
 The first delivery gate pins and verifies the upstream source from FFmpeg's
-canonical Git repository only:
+canonical Git repository, with FFmpeg's official GitHub mirror used only as a
+transport fallback when the canonical endpoint is unavailable:
 
 - FFmpeg `n8.1.2`, annotated tag object
   `1c2c67c0b9f7f66ab32c19dcf7f227bcd290aa4c`;
@@ -20,6 +21,10 @@ canonical Git repository only:
   `DD1E C9E8 DE08 5C62 9B3E 1846 B18E 8928 B394 8D64`;
 - deterministic `git archive` SHA-256 recorded in
   `Manifests/ffmpeg-source.json`.
+
+Both remotes must yield those same pinned Git objects. The vendored key,
+signature, object graph, and deterministic source archive are verified after
+fetching, so the fallback does not relax the source identity gate.
 
 Run the verifier on a machine with Git, GnuPG, and Python 3:
 
@@ -49,10 +54,11 @@ absolute directory:
 
 The public build entry point always fetches and verifies the signed source pin
 before compiling. It produces separate `iphoneos` and `iphonesimulator`
-installation trees plus the exact configure arguments, resolved component
+installation trees plus the exact configure arguments with machine-specific
+Xcode paths represented as `/TOOLCHAIN` and `/SDKROOT`, resolved component
 headers, Xcode version, SDK build versions, and source/profile manifests used
-for the build. It also records a normalized argument set for cross-machine
-comparison. Ambient compiler, linker, include, package-discovery, and deployment
+for the build. It also records a separately rendered normalized argument set
+for cross-machine comparison. Ambient compiler, linker, include, package-discovery, and deployment
 flags are cleared; `DEVELOPER_DIR` may select Xcode, and
 `POCKETROOT_FFMPEG_BUILD_JOBS` may only control parallelism.
 

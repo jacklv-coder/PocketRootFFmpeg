@@ -71,6 +71,7 @@ upstream = manifest["upstream"]
 signature = manifest["signature"]
 values = [
     upstream["repository"],
+    upstream["fallbackRepository"],
     upstream["version"],
     upstream["tag"],
     upstream["tagObjectSHA1"],
@@ -85,6 +86,8 @@ values = [
 
 if upstream["repository"] != "https://git.ffmpeg.org/ffmpeg.git":
     raise SystemExit("FFmpeg source repository must be the canonical HTTPS remote.")
+if upstream["fallbackRepository"] != "https://github.com/FFmpeg/FFmpeg.git":
+    raise SystemExit("FFmpeg fallback must be the reviewed official GitHub mirror.")
 if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", upstream["version"]):
     raise SystemExit("FFmpeg version is invalid.")
 if not re.fullmatch(r"n[0-9]+(?:\.[0-9]+)+", upstream["tag"]):
@@ -107,22 +110,23 @@ if any("\n" in value or "\r" in value for value in values):
 print(*values, sep="\n")
 PY
 )
-[[ "${#PIN_VALUES[@]}" -eq 11 ]] || {
+[[ "${#PIN_VALUES[@]}" -eq 12 ]] || {
     echo "FFmpeg source manifest did not provide the complete pin." >&2
     exit 1
 }
 
 REPOSITORY="${PIN_VALUES[0]}"
-VERSION="${PIN_VALUES[1]}"
-TAG="${PIN_VALUES[2]}"
-TAG_OBJECT="${PIN_VALUES[3]}"
-COMMIT="${PIN_VALUES[4]}"
-TREE="${PIN_VALUES[5]}"
-TAG_PAYLOAD_SHA256="${PIN_VALUES[6]}"
-SOURCE_ARCHIVE_SHA256="${PIN_VALUES[7]}"
-SIGNING_FINGERPRINT="${PIN_VALUES[8]}"
-KEY_PATH="$ROOT_DIR/${PIN_VALUES[9]}"
-KEY_SHA256="${PIN_VALUES[10]}"
+FALLBACK_REPOSITORY="${PIN_VALUES[1]}"
+VERSION="${PIN_VALUES[2]}"
+TAG="${PIN_VALUES[3]}"
+TAG_OBJECT="${PIN_VALUES[4]}"
+COMMIT="${PIN_VALUES[5]}"
+TREE="${PIN_VALUES[6]}"
+TAG_PAYLOAD_SHA256="${PIN_VALUES[7]}"
+SOURCE_ARCHIVE_SHA256="${PIN_VALUES[8]}"
+SIGNING_FINGERPRINT="${PIN_VALUES[9]}"
+KEY_PATH="$ROOT_DIR/${PIN_VALUES[10]}"
+KEY_SHA256="${PIN_VALUES[11]}"
 
 [[ "$(sha256_file "$KEY_PATH")" == "$KEY_SHA256" ]] || {
     echo "Vendored FFmpeg signing key checksum does not match the manifest." >&2
@@ -145,18 +149,22 @@ git -C "$WORK_ROOT" init -q repository
 git -C "$SOURCE_REPOSITORY" remote add origin "$REPOSITORY"
 FETCH_SUCCEEDED=false
 for attempt in 1 2 3; do
-    if GIT_TERMINAL_PROMPT=0 git \
-        -c http.version=HTTP/1.1 \
-        -c http.lowSpeedLimit=1024 \
-        -c http.lowSpeedTime=60 \
-        -C "$SOURCE_REPOSITORY" fetch --depth=1 origin \
-        "refs/tags/$TAG:refs/tags/$TAG"; then
-        FETCH_SUCCEEDED=true
-        break
-    fi
+    for candidate in "$REPOSITORY" "$FALLBACK_REPOSITORY"; do
+        git -C "$SOURCE_REPOSITORY" remote set-url origin "$candidate"
+        if GIT_TERMINAL_PROMPT=0 git \
+            -c http.version=HTTP/1.1 \
+            -c http.lowSpeedLimit=1024 \
+            -c http.lowSpeedTime=60 \
+            -C "$SOURCE_REPOSITORY" fetch --depth=1 origin \
+            "refs/tags/$TAG:refs/tags/$TAG"; then
+            FETCH_SUCCEEDED=true
+            break 2
+        fi
+        echo "FFmpeg source fetch failed from $candidate (round $attempt/3)." >&2
+    done
 
     if [[ "$attempt" -lt 3 ]]; then
-        echo "FFmpeg source fetch failed (attempt $attempt/3); retrying." >&2
+        echo "All reviewed FFmpeg remotes failed; retrying." >&2
         sleep "$((attempt * 2))"
     fi
 done

@@ -4,6 +4,9 @@
 arm64 iOS devices and arm64 iOS Simulator. The corresponding source archive,
 license texts, downstream patch, source pin, build profile, configure arguments,
 Xcode version, and SDK versions are shipped in this delivery.
+Machine-specific Xcode installation paths in the arguments and compiled FFmpeg
+configuration string are represented as `/TOOLCHAIN` and `/SDKROOT` so an
+equivalent toolchain can reproduce the same delivery from a different host.
 The MIT-licensed PocketRoot descriptor backend source is also included under
 `Source/pocketroot-backend/`.
 
