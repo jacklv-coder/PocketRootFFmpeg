@@ -53,6 +53,9 @@ def validate(tag: str, commit: Optional[str], require_passed: bool) -> dict:
         raise ValueError(
             "deviceModel must be a physical iPhone hardware identifier such as iPhone18,1"
         )
+    delivery_digest = document.get("deliveryManifestSHA256")
+    if not isinstance(delivery_digest, str) or re.fullmatch(r"[0-9a-f]{64}", delivery_digest) is None:
+        raise ValueError("physical iPhone evidence has an invalid delivery manifest checksum")
     tested_at = document.get("testedAt")
     if not isinstance(tested_at, str) or not tested_at.endswith("Z"):
         raise ValueError("testedAt must be an ISO-8601 UTC timestamp")

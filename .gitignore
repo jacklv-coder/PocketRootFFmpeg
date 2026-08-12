@@ -1,2 +1,4 @@
 .build/
 .DS_Store
+Tests/iPhoneIntegrationHost/Local.xcconfig
+Tests/iPhoneIntegrationHost/Vendor/
