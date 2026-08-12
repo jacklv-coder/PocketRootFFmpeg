@@ -68,7 +68,13 @@ XCODE_MAJOR="$(xcrun xcodebuild -version | awk 'NR == 1 { split($2, parts, ".");
     exit 2
 }
 
-WORK_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/pocketroot-ffmpeg-build.XXXXXX")"
+TEMP_ROOT="${TMPDIR:-/tmp}"
+# TMPDIR normally ends in "/" on macOS. Remove every trailing separator
+# (except the root itself) so Clang's canonical paths match prefix maps.
+while [[ "$TEMP_ROOT" != "/" && "$TEMP_ROOT" == */ ]]; do
+    TEMP_ROOT="${TEMP_ROOT%/}"
+done
+WORK_ROOT="$(mktemp -d "$TEMP_ROOT/pocketroot-ffmpeg-build.XXXXXX")"
 cleanup() {
     rm -rf "$WORK_ROOT"
 }

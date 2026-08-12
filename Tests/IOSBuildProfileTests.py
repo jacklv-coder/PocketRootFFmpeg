@@ -68,6 +68,11 @@ class IOSBuildProfileTests(unittest.TestCase):
         self.assertIn('INSTALL_PREFIX="/PocketRootFFmpeg/slices/$SDK"', source)
         self.assertIn('make install DESTDIR="$INSTALL_ROOT"', source)
         self.assertNotIn('--prefix "$INSTALL_DIR"', source)
+        self.assertIn('while [[ "$TEMP_ROOT" != "/" && "$TEMP_ROOT" == */ ]]', source)
+        self.assertIn('TEMP_ROOT="${TEMP_ROOT%/}"', source)
+        self.assertIn(
+            'WORK_ROOT="$(mktemp -d "$TEMP_ROOT/pocketroot-ffmpeg-build.XXXXXX")"', source
+        )
         self.assertIn(
             'export CFLAGS="-ffile-prefix-map=$WORK_ROOT=/PocketRootFFmpegBuild '
             '-fdebug-prefix-map=$WORK_ROOT=/PocketRootFFmpegBuild"',
