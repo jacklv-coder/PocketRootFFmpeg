@@ -23,6 +23,7 @@ def load_script(name: str):
 
 RENDERER = load_script("render-ios-config.py")
 AUDITOR = load_script("audit-ios-config.py")
+CANONICALIZER = load_script("canonicalize-build-paths.py")
 
 
 class IOSBuildProfileTests(unittest.TestCase):
@@ -79,6 +80,35 @@ class IOSBuildProfileTests(unittest.TestCase):
             source,
         )
         self.assertNotIn("-ffile-prefix-map=$SOURCE_DIR", source)
+
+    def test_xcode_paths_are_canonicalized_for_cross_machine_deliveries(self):
+        xcode_root = "/Applications/Xcode_26.6.app/Contents/Developer"
+        text = (
+            f"--cc={xcode_root}/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang\n"
+            f"--sysroot={xcode_root}/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk\n"
+        )
+        canonical = CANONICALIZER.canonicalize_text(
+            text,
+            [
+                (
+                    f"{xcode_root}/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+                    "/TOOLCHAIN/clang",
+                ),
+                (
+                    f"{xcode_root}/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
+                    "/SDKROOT",
+                ),
+            ],
+        )
+        self.assertEqual(canonical, "--cc=/TOOLCHAIN/clang\n--sysroot=/SDKROOT\n")
+        self.assertNotIn("/Applications/", canonical)
+
+    def test_canonicalizer_rejects_a_missing_expected_path(self):
+        with self.assertRaisesRegex(ValueError, "expected build path is absent"):
+            CANONICALIZER.canonicalize_text(
+                "--cc=/TOOLCHAIN/clang\n",
+                [("/Xcode/clang", "/TOOLCHAIN/clang")],
+            )
 
     def test_rendered_profile_is_static_local_only_and_lgpl_safe(self):
         arguments = self.render("iphoneos")

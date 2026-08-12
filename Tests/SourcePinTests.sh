@@ -28,6 +28,8 @@ bash -n "$ROOT_DIR/Tests/verify-xcframework-link.sh"
 grep -Fq -- '--no-autostart' "$ROOT_DIR/Scripts/fetch-source.sh"
 grep -Fq 'git-gpgv-wrapper.sh' "$ROOT_DIR/Scripts/fetch-source.sh"
 grep -Fq 'for attempt in 1 2 3' "$ROOT_DIR/Scripts/fetch-source.sh"
+grep -Fq 'for candidate in "$REPOSITORY" "$FALLBACK_REPOSITORY"' \
+    "$ROOT_DIR/Scripts/fetch-source.sh"
 grep -Fq 'http.version=HTTP/1.1' "$ROOT_DIR/Scripts/fetch-source.sh"
 grep -Fq 'FFmpeg source fetch failed after 3 attempts.' "$ROOT_DIR/Scripts/fetch-source.sh"
 for variable in CFLAGS CPPFLAGS LDFLAGS MAKEFLAGS PKG_CONFIG_PATH SDKROOT; do
@@ -42,6 +44,7 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as handle:
     manifest = json.load(handle)
 assert manifest["upstream"]["repository"] == "https://git.ffmpeg.org/ffmpeg.git"
+assert manifest["upstream"]["fallbackRepository"] == "https://github.com/FFmpeg/FFmpeg.git"
 assert manifest["upstream"]["tagObjectSHA1"] == "1c2c67c0b9f7f66ab32c19dcf7f227bcd290aa4c"
 assert manifest["upstream"]["commitSHA1"] == "38b88335f99e76ed89ff3c93f877fdefce736c13"
 assert manifest["upstream"]["treeSHA1"] == "1a0883de7a83dc0b87d0fd89c145a7b4553f1563"
