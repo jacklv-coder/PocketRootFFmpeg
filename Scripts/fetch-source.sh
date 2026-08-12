@@ -37,7 +37,7 @@ DESTINATION="$1"
 require_command awk
 require_command git
 require_command gpg
-require_command gpgconf
+require_command gpgv
 require_command python3
 require_command tar
 
@@ -116,18 +116,15 @@ KEY_SHA256="${PIN_VALUES[10]}"
 
 WORK_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/pocketroot-ffmpeg-source.XXXXXX")"
 cleanup() {
-    if [[ -n "${GNUPGHOME:-}" && -d "$GNUPGHOME" ]]; then
-        GNUPGHOME="$GNUPGHOME" gpgconf --kill gpg-agent >/dev/null 2>&1 || true
-    fi
     rm -rf "$WORK_ROOT"
 }
 trap cleanup EXIT
 
 SOURCE_REPOSITORY="$WORK_ROOT/repository"
 GNUPGHOME="$WORK_ROOT/gnupg"
+GPGV_KEYRING="$WORK_ROOT/ffmpeg-signing-key.gpg"
 ARCHIVE="$WORK_ROOT/ffmpeg-$VERSION.tar"
 mkdir -m 700 "$GNUPGHOME"
-GNUPGHOME="$GNUPGHOME" gpgconf --launch gpg-agent
 
 git -C "$WORK_ROOT" init -q repository
 git -C "$SOURCE_REPOSITORY" remote add origin "$REPOSITORY"
@@ -152,16 +149,19 @@ git -C "$SOURCE_REPOSITORY" cat-file tag "$TAG" > "$WORK_ROOT/tag-payload"
     exit 1
 }
 
-GNUPGHOME="$GNUPGHOME" gpg --batch --quiet --import "$KEY_PATH"
 ACTUAL_FINGERPRINT="$(
-    GNUPGHOME="$GNUPGHOME" gpg --batch --with-colons --fingerprint \
-        "$SIGNING_FINGERPRINT" | awk -F: '$1 == "fpr" { print $10; exit }'
+    GNUPGHOME="$GNUPGHOME" gpg --batch --no-autostart --with-colons \
+        --show-keys "$KEY_PATH" | awk -F: '$1 == "fpr" { print $10; exit }'
 )"
 [[ "$ACTUAL_FINGERPRINT" == "$SIGNING_FINGERPRINT" ]] || {
     echo "FFmpeg signing key fingerprint does not match the reviewed pin." >&2
     exit 1
 }
-GNUPGHOME="$GNUPGHOME" git -C "$SOURCE_REPOSITORY" verify-tag "$TAG"
+GNUPGHOME="$GNUPGHOME" gpg --batch --no-autostart --yes --dearmor \
+    --output "$GPGV_KEYRING" "$KEY_PATH"
+POCKETROOT_GPGV_KEYRING="$GPGV_KEYRING" git \
+    -c gpg.program="$ROOT_DIR/Scripts/git-gpgv-wrapper.sh" \
+    -C "$SOURCE_REPOSITORY" verify-tag "$TAG"
 
 git -C "$SOURCE_REPOSITORY" archive \
     --format=tar \
